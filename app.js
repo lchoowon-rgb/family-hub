@@ -137,13 +137,22 @@
   const kindOf = b => TRACK.KINDS[b.kind] || TRACK.KINDS.etc;
 
   // ───────── 경험치·연속 기록 ─────────
+  // 체크 기록은 그 할 일이 아직 있고, 그날 오늘의 할 일에 들어 있을 때만 셈해요 (빼거나 지우면 XP·보석도 빠져요)
+  function doneCounts(k, v) {
+    const id = k.split(':')[1], t = S.get(`todo:${id}`);
+    if (!t) return false;
+    if (!t.repeat || t.repeat === 'none') return true;
+    const p = S.get(`plan:${v.who}:${v.date}`);
+    return !p || !Array.isArray(p.pick) || p.pick.includes(id);
+  }
   function xpByDay(who) {
     const map = {};
     const add = (d, n) => { map[d] = (map[d] || 0) + n; };
-    for (const [, v] of S.list('done:')) if (v.who === who) add(v.date, XP.todo);
+    for (const [k, v] of S.list('done:')) if (v.who === who && doneCounts(k, v)) add(v.date, XP.todo);
     for (const [k, v] of S.list(`diary:${who}:`)) if (v.text || v.mood) add(k.split(':')[2], XP.diary);
     for (const [, v] of S.list('read:')) if (v.who === who) add(v.date, v.points || 0);
-    for (const [k, v] of S.list(`plan:${who}:`)) if (v.final !== false) add(k.split(':')[2], XP.plan);
+    for (const [k, v] of S.list(`plan:${who}:`)) { const d = k.split(':')[2];
+      if (v.final !== false && ((v.pick || []).length || S.list('todo:').some(([, t]) => t.who === who && t.date === d && (!t.repeat || t.repeat === 'none')))) add(d, XP.plan); }
     return map;
   }
   function stats(who) {
@@ -157,7 +166,7 @@
     let week = 0; for (let i = 0; i < 7; i++) week += map[addDays(mon, i)] || 0;
     const goal = S.get(`goal:${who}`)?.xp || M[who].goal;
     const bonus = S.list(`bonus:${who}:`).reduce((a, [, v]) => a + (v.gems || 0), 0);
-    const doneN = S.list('done:').filter(([, v]) => v.who === who).length;
+    const doneN = S.list('done:').filter(([k, v]) => v.who === who && doneCounts(k, v)).length;
     return { today: map[t] || 0, streak, total, gems: doneN * GEMS.todo - spent + bonus, week, goal, map };
   }
   const readPoints = who => S.list('read:').filter(([, v]) => v.who === who).reduce((a, [, v]) => a + (v.points || 0), 0);
@@ -1269,6 +1278,7 @@
     if (d.unpick) {
       const t = S.get(`todo:${d.unpick}`);
       if (t && (!t.repeat || t.repeat === 'none')) { if (t.group === '오늘의 계획' || confirm(`"${t.text}" 오늘 할 일에서 지울까요?`)) S.del(`todo:${d.unpick}`, ui.me); return; }
+      if (S.get(`done:${d.unpick}:${today()}`)) S.del(`done:${d.unpick}:${today()}`, ui.me);
       const p = planOf(d.who); p.pick = (p.pick || []).filter(x => x !== d.unpick); return savePlan(d.who, p);
     }
     if (d.skipdraft) { const r = el.closest('.prow'), x = (ui.draft[d.skipdraft] = ui.draft[d.skipdraft] || {}); x.off = !x.off; r.classList.toggle('off', x.off); el.textContent = x.off ? '쉬기 취소' : '오늘 쉬기'; return; }
