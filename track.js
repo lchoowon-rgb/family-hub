@@ -152,7 +152,8 @@ window.TRACK = (() => {
     // 사람: 건물 앞에 나란히, 이동 중이면 길 위에
     const talk = r => r.cur ? (r.cur.kind === 'move' ? `${r.next ? (r.next.place || KINDS[r.next.kind]?.label) + '로' : '집으로'} 가는 중` : `${r.cur.place || KINDS[r.cur.kind]?.label} ~${r.cur.end}`)
       : r.next ? `${r.next.start}에 ${r.next.place || KINDS[r.next.kind]?.label}` : '쉬는 중';
-    const groups = {};
+    const groups = {}, counts = {};
+    rows.forEach(r => { if (r.cur?.kind !== 'move') { const k = spotOf(r.cur).key; counts[k] = (counts[k] || 0) + 1; } });
     const people = rows.map(r => {
       let x, y, walking = false;
       if (r.cur?.kind === 'move') {
@@ -161,7 +162,8 @@ window.TRACK = (() => {
         x = a[0] + (b[0] - a[0]) * f; y = a[1] + (b[1] - a[1]) * f + 6; walking = true;
       } else {
         const sp = spotOf(r.cur); const g = (groups[sp.key] = (groups[sp.key] || 0) + 1) - 1;
-        x = sp.pos[0] + [-6, 6, -16, 16][g % 4]; y = Math.min(97, sp.pos[1] + 9 + (g % 2) * 3);
+        const n = counts[sp.key] || 1, gap = 14; // 같은 곳 사람들을 가운데 기준으로 고르게 펼치기
+        x = Math.max(8, Math.min(92, sp.pos[0] + (g - (n - 1) / 2) * gap)); y = Math.min(97, sp.pos[1] + 18 + (g % 2) * 2);
       }
       return `<div class="m-fig" style="left:${x}%;top:${y}%;z-index:${Math.round(y)}"><div class="talk"><span class="tag" style="--mc:${r.color}">${r.name}</span>${talk(r)}</div>${villager(r.id, r.color, walking)}</div>`;
     }).join('');
