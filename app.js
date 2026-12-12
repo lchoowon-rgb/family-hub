@@ -167,7 +167,13 @@
     const mon = mondayOf(t);
     let week = 0; for (let i = 0; i < 7; i++) week += map[addDays(mon, i)] || 0;
     const goal = S.get(`goal:${who}`)?.xp || M[who].goal;
-    const bonus = S.list(`bonus:${who}:`).reduce((a, [, v]) => a + (v.gems || 0), 0);
+    // 보너스는 지금 규칙의 값으로 셈하고, 하루 보너스(연속·다 끝냄)는 그날 체크한 일이 남아 있을 때만 셈해요
+    const bonus = S.list(`bonus:${who}:`).reduce((a, [k, v]) => {
+      const p = k.split(':'), last = p[p.length - 1];
+      if (/^streak\d+$/.test(p[2])) return a + (GEMS.streak[+p[2].slice(6)] || 0);
+      if (last === 'allDone' || /^combo\d+$/.test(last)) return a + ((map[p[2]] || 0) > 0 && S.list('done:').some(([dk, dv]) => dv.who === who && dv.date === p[2] && doneCounts(dk, dv)) ? (last === 'allDone' ? GEMS.allDone : GEMS.combo) : 0);
+      return a + Math.min(v.gems || 0, 10);
+    }, 0);
     const doneN = S.list('done:').filter(([k, v]) => v.who === who && doneCounts(k, v)).length;
     return { today: map[t] || 0, streak, total, gems: doneN * GEMS.todo - spent + bonus, week, goal, map };
   }
