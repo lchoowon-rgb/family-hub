@@ -106,9 +106,9 @@ window.Store = (() => {
     status = conn ? 'idle' : 'local'; emit();
     if (!conn) return Promise.resolve(true);
     // 먼저 가족 시트 내용을 받아 오고, 시트에 없는 이 기기만의 기록만 올려요 (기본값이 시트를 덮지 않게)
-    const local = data; data = {}; pending = []; saveLocal();
+    const local = data, localPend = pending; data = {}; pending = [];
     return pull().then(ok => {
-      if (!ok) { data = { ...local, ...data }; saveLocal(); emit(); return ok; }
+      if (!ok) { data = local; pending = localPend; saveLocal(); emit(); return ok; }
       for (const k in local) if (!(k in data) && k !== 'cfg:family') { data[k] = local[k]; pending.push({ k, v: local[k] }); }
       saveLocal(); emit(); scheduleFlush(); return ok;
     });

@@ -390,7 +390,8 @@ textarea { resize: none; min-height: 70px; }
     flex-direction: column; justify-content: flex-start; gap: 6px; border-radius: 0;
     padding: calc(var(--safe-t) + 18px) 8px 18px; box-shadow: 1px 0 0 var(--line); background: #fff;
   }
-  .tabbar::before { content: "🏡"; font-size: 30px; text-align: center; margin-bottom: 14px; }
+  .tabbar .home-logo { display: block; font-size: 30px; line-height: 1; text-align: center; margin: 0 auto 14px; padding: 6px; background: none; border: 0; border-radius: 14px; cursor: pointer; }
+  .tabbar .home-logo:hover { background: var(--line); }
   .tabbar button { flex: none; font-size: 13px; gap: 4px; padding: 8px 0; }
   .tabbar button .tb { width: 56px; height: 40px; border-radius: 14px; }
   .tabbar button .tb .ic { width: 26px; height: 26px; }
@@ -1037,3 +1038,6 @@ body { background: var(--bg); letter-spacing: -.2px; }
 @media (max-width: 699px) {
   .hint-w { display: none; } .hint-n { display: inline; }
 }
+
+/* 🏡 처음 화면 버튼: 왼쪽 세로 메뉴(아이패드·맥)에서만 */
+.home-logo { display: none; }

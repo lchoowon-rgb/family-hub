@@ -213,7 +213,15 @@
   }
 
   // ───────── 렌더 ─────────
+  // 다시 그려도 안쪽 목록(매일 할 일 등)의 스크롤 위치가 위로 튀지 않게 기억했다가 되돌려요
   function render() {
+    const sel = '.plan2 > .pcol, .sheet';
+    const before = [...document.querySelectorAll(sel)].map(e => e.scrollTop);
+    render0();
+    const after = [...document.querySelectorAll(sel)];
+    if (after.length === before.length) after.forEach((e, i) => { if (before[i]) e.scrollTop = before[i]; });
+  }
+  function render0() {
     applyFamily();
     if (ui.tab === 'menu') { ui.tab = 'cal'; ui.calMode = 'menu'; }
     if (!ui.viewer || (ui.viewer !== 'all' && !M[ui.viewer])) return renderWhoAmI();
@@ -251,7 +259,7 @@
   function tabBar() {
     const unread = S.list('wish:').filter(([, w]) => isNew(w)).length;
     const tabs = [['home', 'home', '오늘'], ['cal', 'cal', '달력'], ['read', 'book', '독서'], ['us', 'mail', '우체통']];
-    return `<nav class="tabbar">${tabs.map(([id, ic, nm]) => `<button class="${ui.tab === id ? 'on' : ''}" data-tab="${id}"><span class="tb">${I(ic, 'currentColor')}</span>${nm}${id === 'us' && unread ? `<span class="badge">${unread}</span>` : ''}</button>`).join('')}</nav>`;
+    return `<nav class="tabbar"><button class="home-logo" data-act="whoami" aria-label="처음 화면으로">🏡</button>${tabs.map(([id, ic, nm]) => `<button class="${ui.tab === id ? 'on' : ''}" data-tab="${id}"><span class="tb">${I(ic, 'currentColor')}</span>${nm}${id === 'us' && unread ? `<span class="badge">${unread}</span>` : ''}</button>`).join('')}</nav>`;
   }
 
   function renderWhoAmI() {
@@ -1012,6 +1020,11 @@
         <button class="btn block small ghost" data-act="saveGoals">목표 저장</button>
       </div>
       <div class="card" style="margin-bottom:12px">
+        <h2>🔄 할 일·보상 처음부터</h2>
+        <p class="muted" style="margin:0 0 8px">가족 모두의 체크 기록, 오늘 계획, XP·보석·연속 기록을 0으로 돌려요. 이름, 매일 할 일 목록, 시간표, 일정, 일기, 독서 기록은 그대로예요.</p>
+        <button class="btn block small ghost" data-act="resetRecords">할 일·보상 리셋</button>
+      </div>
+      <div class="card" style="margin-bottom:12px">
         <h2>📲 아이폰 홈 화면에 추가</h2>
         <p class="muted" style="margin:0">사파리에서 이 페이지를 열고 → 아래쪽 <b>공유 버튼(□↑)</b> → <b>홈 화면에 추가</b>를 누르면 앱처럼 쓸 수 있어요.</p>
       </div>
@@ -1338,7 +1351,7 @@
         xpPop(el, XP.plan); confetti(80); toast('오늘 계획 완료! +10 XP 🎯'); return;
       }
       case 'clearShop': S.list('shop:').filter(([, v]) => v.done).forEach(([k]) => S.del(k, ui.me)); return;
-      case 'whoami': ui.viewer = null; sessionStorage.removeItem('fam.viewer'); render(); return;
+      case 'whoami': ui.viewer = null; ui.tab = 'home'; scrollTo(0, 0); sessionStorage.removeItem('fam.viewer'); render(); return;
       case 'settings': return openSettings();
       case 'diaryHistory': return openDiaryHistory();
       case 'writewish': return openWish();
@@ -1431,6 +1444,12 @@
         if (school && cur.school?.code !== school.code) for (const k in mealCache) delete mealCache[k];
         S.put('cfg:family', { members, school }, ui.me); pendingSchool = null;
         closeSheet(); toast('가족 정보 저장!'); return;
+      }
+      case 'resetRecords': {
+        if (S.status === 'local' || S.status === 'err') { alert('가족 시트와 연결된 기기에서만 리셋할 수 있어요. 먼저 연결을 확인해 주세요.'); return; }
+        if (!confirm('가족 모두의 체크 기록과 XP·보석·연속 기록을 0으로 돌릴까요? 되돌릴 수 없어요.')) return;
+        const ks = ['done:', 'plan:', 'bonus:', 'redeem:'].flatMap(p => S.list(p).map(([k]) => k));
+        ks.forEach(k => S.del(k, ui.me)); S.flush(); closeSheet(); render(); toast(`리셋 완료! (${ks.length}개 정리)`); return;
       }
       case 'saveGoals': document.querySelectorAll('[data-goal]').forEach(i => S.put(`goal:${i.dataset.goal}`, { xp: Math.max(10, Number(i.value) || 30) }, ui.me)); toast('목표 저장!'); return;
       case 'saveNeis': {
