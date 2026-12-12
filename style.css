@@ -442,7 +442,7 @@ textarea { resize: none; min-height: 70px; }
 
 /* 일기 빈칸 */
 .diary-empty { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 14px; border: 2px dashed #dde1e8; margin-bottom: 6px; color: var(--sub); font-weight: 700; font-size: 14.5px; text-align: left; }
-.diary-empty span { flex: 1; }
+.diary-empty > span:not(.av) { flex: 1; }
 .diary-empty b { color: var(--mc); font-size: 20px; }
 
 /* 편지 모음 */
@@ -1016,4 +1016,13 @@ body { background: var(--bg); letter-spacing: -.2px; }
   .top .me-chip { margin-left: auto; margin-right: 0; white-space: nowrap; padding: 4px 10px 4px 4px; }
   .top .me-chip .tiny { display: none; }
   .top .icon-btn { flex: none; }
+}
+/* 오늘의 한 줄: 마을 말풍선(.bub) 규칙이 일기 글에 섞이지 않게 */
+.diary-item .bub { max-width: none; white-space: normal; overflow: visible; border: 0; padding: 0; background: none; border-radius: 0; margin: 0; }
+.diary-item .bub::after { display: none; }
+/* 폰처럼 지도가 작으면 말풍선은 빼고 이름표만 */
+@media (max-width: 700px) {
+  .m-fig .talk { font-size: 0; padding: 0; border: 0; background: none; margin-bottom: 2px; height: auto; }
+  .m-fig .talk::after { display: none; }
+  .m-fig .talk .tag { position: static; display: inline-block; transform: none; font-size: 9.5px; padding: 0 6px; }
 }

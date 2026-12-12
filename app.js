@@ -785,7 +785,7 @@
     const inb = true;
     const unread = isNew(w);
     return `<div class="note ${unread ? 'unread' : ''}" ${unread ? `data-readwish="${w.id}"` : ''}>
-      <div class="nh">${M[w.from]?.emoji} ${M[w.from]?.name} → ${w.to === 'all' ? '가족 모두' : M[w.to]?.name} · ${TYPES[w.type] || ''}<span style="margin-left:auto">${fmtMD(ymd(new Date(w.at)))}</span></div>
+      <div class="nh">${M[w.from]?.emoji || '💌'} ${M[w.from]?.name || '가족'} → ${w.to === 'all' ? '가족 모두' : (M[w.to]?.name || '가족')} · ${TYPES[w.type] || ''}<span style="margin-left:auto">${fmtMD(ymd(new Date(w.at)))}</span></div>
       <div class="nb">${esc(w.text)}</div>
       ${(w.replies || []).map(r => `<div class="reply">↳ <b>${M[r.by]?.name}</b> ${esc(r.text)}</div>`).join('')}
       ${full && inb ? `<div class="acts"><button class="btn small ghost" data-replywish="${w.id}">💬 답장</button><button class="btn small ghost" data-heartwish="${w.id}">${(w.hearts || []).length ? '💖' : '🤍'} 마음 받았어요</button></div>` : (w.hearts?.length ? `<div class="tiny" style="margin-top:6px">💖 마음을 받았어요</div>` : '')}
