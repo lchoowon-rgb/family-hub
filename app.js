@@ -99,6 +99,8 @@
     }
   }
   const isDone = (tid, date) => !!S.get(`done:${tid}:${date}`);
+  // '생활습관' 묶음(또는 fixed 표시)은 고르지 않아도 오늘의 할 일에 늘 들어가요
+  const isFixed = t => !!t && t.repeat && t.repeat !== 'none' && (t.fixed || t.group === '생활습관');
   function todosFor(who, date) {
     const out = [];
     const plan0 = S.get(`plan:${who}:${date}`);
@@ -109,7 +111,7 @@
       if (occurs(t, date)) {
         const pl = S.get(`plan:${who}:${date}`);
         if (pl?.skip?.includes(id)) continue;
-        if (pl?.pick && t.repeat && t.repeat !== 'none' && !pl.pick.includes(id)) continue;
+        if (pl?.pick && t.repeat && t.repeat !== 'none' && !pl.pick.includes(id) && !isFixed(t)) continue;
         const tm = pl?.times?.[id];
         out.push({ id, t: tm !== undefined ? { ...t, time: tm } : t, date, done: isDone(id, date) });
       }
@@ -141,7 +143,7 @@
   function doneCounts(k, v) {
     const id = k.split(':')[1], t = S.get(`todo:${id}`);
     if (!t) return false;
-    if (!t.repeat || t.repeat === 'none') return true;
+    if (!t.repeat || t.repeat === 'none' || isFixed(t)) return true;
     const p = S.get(`plan:${v.who}:${v.date}`);
     return !p || !Array.isArray(p.pick) || p.pick.includes(id);
   }
@@ -559,7 +561,7 @@
     const pick = plan?.pick || [], times = plan?.times || {};
     // 오른쪽(폰은 아래): 매일 할 일 (반복되는 할 일)
     const routines = [];
-    for (const [k, t] of S.list('todo:')) if (t.who === who && t.repeat && t.repeat !== 'none' && date >= t.date && !(t.until && date > t.until)) routines.push({ id: k.slice(5), t });
+    for (const [k, t] of S.list('todo:')) if (t.who === who && t.repeat && t.repeat !== 'none' && !isFixed(t) && date >= t.date && !(t.until && date > t.until)) routines.push({ id: k.slice(5), t });
     const dow = parse(date).getDay(), weekend = dow === 0 || dow === 6;
     // 오늘 해당하는 묶음이 위로
     routines.sort((a, b) => (a.t.order ?? a.t.created ?? 0) - (b.t.order ?? b.t.created ?? 0)); // 평일 → 주말 순서
@@ -568,14 +570,14 @@
       const g = x.t.group || REP[x.t.repeat] || ''; const head = g !== lg ? `<div class="tgroup">${esc(g)}${occurs(x.t, date) ? ' <span class="tag green">오늘</span>' : ''}</div>` : ''; lg = g;
       return `${head}<button class="rrow ${on ? 'on' : ''}" data-pickr="${x.id}" data-who="${who}"><span class="ttl">${esc(x.t.text)}${x.t.note ? `<small>${esc(x.t.note)}</small>` : ''}</span><span class="rgo">${on ? '✓ 넣었어요' : '＋ 넣기'}</span></button>`; }).join('');
     // 왼쪽(폰은 위): 오늘의 할 일 (고른 것 + 직접 넣은 것)
-    const right = todosFor(who, date).filter(x => plan || x.done || !x.t.repeat || x.t.repeat === 'none');
+    const right = todosFor(who, date).filter(x => plan || x.done || !x.t.repeat || x.t.repeat === 'none' || isFixed(x.t));
     right.sort((a, b) => ((times[a.id] ?? a.t.time) || '99:99').localeCompare((times[b.id] ?? b.t.time) || '99:99'));
     const rrows = right.map(x => { const tv = times[x.id] ?? x.t.time ?? '';
       return `<div class="prow ${x.done ? 'done' : ''}" data-pid="${x.id}">
         <button class="chk" data-toggle="${x.id}" data-date="${x.date}" data-who="${who}" aria-label="다 했어요">${x.done ? CHECK : ''}</button>
         <span class="ptxt">${esc(x.t.text)}${x.t.note ? `<small>${esc(x.t.note)}</small>` : ''}</span>
         <button class="ptime ${tv ? 'set' : ''}" data-pickt="${x.id}" data-who="${who}">${tv ? '⏰ ' + ampm(tv) : '＋ 시간'}</button>
-        <button class="pout" data-unpick="${x.id}" data-who="${who}" aria-label="빼기">✕</button>
+        ${isFixed(x.t) ? '<span class="pfix" title="생활습관은 늘 들어가요">📌</span>' : `<button class="pout" data-unpick="${x.id}" data-who="${who}" aria-label="빼기">✕</button>`}
         ${ui.tpick === x.id ? timePop(x.id, tv, who) : ''}</div>`; }).join('');
     const sug = SUGGEST[kid ? 'kid' : 'parent'].filter(x => !right.some(m => m.t.text === x));
     return `<div class="plan">

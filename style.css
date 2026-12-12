@@ -1047,3 +1047,6 @@ body { background: var(--bg); letter-spacing: -.2px; }
 #daySel.flash { animation: dayflash 1.2s ease; }
 @keyframes dayflash { 0% { box-shadow: 0 0 0 3px var(--blue); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .cal.big .d .lbl { max-width: 100%; }
+
+/* 생활습관: 늘 들어가는 할 일 표시 */
+.prow .pfix { width: 28px; text-align: center; font-size: 14px; opacity: .7; }
