@@ -103,10 +103,15 @@ window.Store = (() => {
     conn = url ? { url: url.trim(), key: (key || '').trim() } : null;
     if (conn) localStorage.setItem(LS_CONN, JSON.stringify(conn)); else localStorage.removeItem(LS_CONN);
     since = 0; localStorage.setItem(LS_SINCE, '0');
-    // 이 기기에만 있던 기록도 함께 올려요
-    if (conn) { for (const k in data) pending.push({ k, v: data[k] }); saveLocal(); }
     status = conn ? 'idle' : 'local'; emit();
-    return conn ? pull() : Promise.resolve(true);
+    if (!conn) return Promise.resolve(true);
+    // 먼저 가족 시트 내용을 받아 오고, 시트에 없는 이 기기만의 기록만 올려요 (기본값이 시트를 덮지 않게)
+    const local = data; data = {}; pending = []; saveLocal();
+    return pull().then(ok => {
+      if (!ok) { data = { ...local, ...data }; saveLocal(); emit(); return ok; }
+      for (const k in local) if (!(k in data) && k !== 'cfg:family') { data[k] = local[k]; pending.push({ k, v: local[k] }); }
+      saveLocal(); emit(); scheduleFlush(); return ok;
+    });
   }
 
   let pollTimer = null;
