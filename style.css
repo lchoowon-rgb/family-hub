@@ -1002,3 +1002,18 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .plan.done > div { flex: 1; }
 .back-plan { flex: none; background: #fff; border: 2px solid var(--ink); color: var(--ink); border-radius: 99px; padding: 10px 18px; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
 .back-plan:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+
+/* ───────── 폰: 인사말 한 줄, 칩은 아랫줄로 ───────── */
+@media (max-width: 700px) {
+  .top { flex-wrap: wrap; row-gap: 8px; padding-left: 14px; padding-right: 14px; }
+  .top .brand { flex: 1 1 100%; order: 0; }
+  .top h1 { font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .top h1 .pill-badge { vertical-align: middle; }
+  .top-stats { margin-left: 0; gap: 5px; }
+  .tchip { height: 34px; padding: 3px 9px 3px 4px; gap: 3px; }
+  .tchip svg { width: 24px; height: 24px; }
+  .tchip b { font-size: 13px; }
+  .top .me-chip { margin-left: auto; margin-right: 0; white-space: nowrap; padding: 4px 10px 4px 4px; }
+  .top .me-chip .tiny { display: none; }
+  .top .icon-btn { flex: none; }
+}
