@@ -537,7 +537,7 @@
         <button class="back-plan" data-act="replan" data-who="${who}">← 계획 고치기</button></div>`;
     }
     const pick = plan?.pick || [], times = plan?.times || {};
-    // 왼쪽: 매일 할 일 (반복되는 할 일)
+    // 오른쪽(폰은 아래): 매일 할 일 (반복되는 할 일)
     const routines = [];
     for (const [k, t] of S.list('todo:')) if (t.who === who && t.repeat && t.repeat !== 'none' && date >= t.date && !(t.until && date > t.until)) routines.push({ id: k.slice(5), t });
     const dow = parse(date).getDay(), weekend = dow === 0 || dow === 6;
@@ -547,7 +547,7 @@
     const left = routines.map(x => { const on = pick.includes(x.id);
       const g = x.t.group || REP[x.t.repeat] || ''; const head = g !== lg ? `<div class="tgroup">${esc(g)}${occurs(x.t, date) ? ' <span class="tag green">오늘</span>' : ''}</div>` : ''; lg = g;
       return `${head}<button class="rrow ${on ? 'on' : ''}" data-pickr="${x.id}" data-who="${who}"><span class="ttl">${esc(x.t.text)}${x.t.note ? `<small>${esc(x.t.note)}</small>` : ''}</span><span class="rgo">${on ? '✓ 넣었어요' : '＋ 넣기'}</span></button>`; }).join('');
-    // 오른쪽: 오늘의 할 일 (고른 것 + 직접 넣은 것)
+    // 왼쪽(폰은 위): 오늘의 할 일 (고른 것 + 직접 넣은 것)
     const right = todosFor(who, date).filter(x => plan || x.done || !x.t.repeat || x.t.repeat === 'none');
     right.sort((a, b) => ((times[a.id] ?? a.t.time) || '99:99').localeCompare((times[b.id] ?? b.t.time) || '99:99'));
     const rrows = right.map(x => { const tv = times[x.id] ?? x.t.time ?? '';
@@ -559,19 +559,19 @@
         ${ui.tpick === x.id ? timePop(x.id, tv, who) : ''}</div>`; }).join('');
     const sug = SUGGEST[kid ? 'kid' : 'parent'].filter(x => !right.some(m => m.t.text === x));
     return `<div class="plan">
-      <div class="plan-h"><span class="plan-ico">🎯</span><div><b>${nm}${kid ? '아' : '님'}, 오늘 할 일을 골라 계획을 세워 볼까요?</b> <span class="tiny"><span class="hint-w">왼쪽에서 골라 오른쪽에 넣기</span><span class="hint-n">아래 매일 할 일에서 골라 넣기</span> · 다 세우면 <b style="color:var(--green-d)">+${XP.plan} XP</b></span></div></div>
+      <div class="plan-h"><span class="plan-ico">🎯</span><div><b>${nm}${kid ? '아' : '님'}, 오늘 할 일을 골라 계획을 세워 볼까요?</b> <span class="tiny"><span class="hint-w">오른쪽 매일 할 일에서 골라 넣기</span><span class="hint-n">아래 매일 할 일에서 골라 넣기</span> · 다 세우면 <b style="color:var(--green-d)">+${XP.plan} XP</b></span></div></div>
       <div class="plan2">
+        <div class="pcol today">
+          <div class="pcol-h"><b>⭐ 오늘의 할 일</b><span class="tiny">${right.length}개</span></div>
+          ${rrows || '<div class="empty"><span class="hint-w">오른쪽에서 골라 넣어 보세요 👉</span><span class="hint-n">아래 매일 할 일에서 골라 넣어 보세요 👇</span></div>'}
+          <div class="inline-add"><input type="text" id="planIn" placeholder="더 하고 싶은 일 적기" maxlength="40" enterkeyhint="done"><button class="btn small" data-act="addPlan" data-who="${who}">＋</button></div>
+          <div class="quick">${sug.slice(0, 3).map(x => `<button class="pill" data-plansug="${esc(x)}" data-who="${who}">＋ ${esc(x)}</button>`).join('')}</div>
+          <button class="btn block" data-act="planDone" data-who="${who}" ${right.length ? '' : 'disabled'}>✓ 이렇게 할게요</button>
+        </div>
         <div class="pcol">
           <div class="pcol-h"><b>📋 매일 할 일</b>${routines.length ? (() => { const tIds = routines.filter(x => occurs(x.t, today())).map(x => x.id); const allIn = tIds.length && tIds.every(id => pick.includes(id)); return `<button class="linkish" data-pickall="${who}">${allIn ? '다 빼기' : '오늘 것 다 넣기'}</button>`; })() : ''}</div>
           ${left || '<div class="empty">매일 할 일이 없어요.<br>＋ 할 일 추가에서 반복으로 넣어 두세요</div>'}
           <button class="add-btn" data-addtodo="${who}">＋ 매일 할 일 추가</button>
-        </div>
-        <div class="pcol today">
-          <div class="pcol-h"><b>⭐ 오늘의 할 일</b><span class="tiny">${right.length}개</span></div>
-          ${rrows || '<div class="empty"><span class="hint-w">왼쪽에서 골라 넣어 보세요 👈</span><span class="hint-n">아래 매일 할 일에서 골라 넣어 보세요 👇</span></div>'}
-          <div class="inline-add"><input type="text" id="planIn" placeholder="더 하고 싶은 일 적기" maxlength="40" enterkeyhint="done"><button class="btn small" data-act="addPlan" data-who="${who}">＋</button></div>
-          <div class="quick">${sug.slice(0, 3).map(x => `<button class="pill" data-plansug="${esc(x)}" data-who="${who}">＋ ${esc(x)}</button>`).join('')}</div>
-          <button class="btn block" data-act="planDone" data-who="${who}" ${right.length ? '' : 'disabled'}>✓ 이렇게 할게요</button>
         </div>
       </div>
     </div>`;

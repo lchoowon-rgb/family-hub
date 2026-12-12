@@ -823,7 +823,7 @@ body { background: var(--bg); letter-spacing: -.2px; }
 
 /* 계획: 왼쪽 매일 할 일 / 오른쪽 오늘의 할 일 */
 .plan2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
-@media (min-width: 900px) { .plan2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); } }
+@media (min-width: 900px) { .plan2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
 .pcol { background: rgba(255,255,255,.75); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .pcol.today { background: #fff; box-shadow: 0 0 0 2px var(--lime-d) inset; }
 .pcol-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
@@ -966,7 +966,7 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .plan-h .plan-ico { font-size: 22px; }
 .plan-h b { font-size: 15px; }
 .plan2 { margin-top: 8px; gap: 10px; align-items: start; }
-@media (min-width: 700px) { .plan2 { grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); } }
+@media (min-width: 700px) { .plan2 { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); } }
 /* 왼쪽 매일 할 일은 화면 높이에 맞춰 잘리고 안에서 스크롤 */
 @media (min-width: 700px) { .plan2 > .pcol:not(.today) { max-height: calc(100dvh - 330px); min-height: 260px; overflow-y: auto; overscroll-behavior: contain; } }
 .pcol.today { gap: 2px; }
@@ -1036,5 +1036,4 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .hint-n { display: none; }
 @media (max-width: 699px) {
   .hint-w { display: none; } .hint-n { display: inline; }
-  .plan2 .pcol.today { order: -1; }
 }
