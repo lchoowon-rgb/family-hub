@@ -57,7 +57,9 @@
   const GEM = '<svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#1cb0f6"/><path d="M2 9h20M8 3l4 18M16 3l-4 18M6 3l2 6M18 3l-2 6" stroke="#fff" stroke-opacity=".5" stroke-width="1.2" fill="none"/></svg>';
   const SPARK = '<svg class="spark" viewBox="0 0 24 24"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b7cf6"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#58cc02"/></linearGradient></defs><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="url(#sg)"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="#ffc800"/></svg>';
 
-  const av = (id, size = '') =>`<span class="av ${size} c-${id}">${M[id]?.emoji || '👪'}</span>`;
+  // 얼굴 사진: 설정에서 고르면 작게 줄여 가족 저장소(비공개 시트)에만 저장. 없으면 이모지.
+  const photoOf = id => { const p = Store.get(`photo:${id}`)?.src; return typeof p === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p) ? p : ''; };
+  const av = (id, size = '') => { const p = photoOf(id); return p ? `<span class="av ${size} c-${id} ph"><img src="${p}" alt=""></span>` : `<span class="av ${size} c-${id}">${M[id]?.emoji || '👪'}</span>`; };
 
   // ───────── 상태 ─────────
   const ui = {
@@ -458,7 +460,7 @@
     return `<div class="card town-card">
       <div class="town-head"><b>🏘️ 지금 우리 가족은?</b><span class="tiny">${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}</span><button class="more" data-calmode="sched">시간표 ✎</button></div>
       <div class="town-wrap">${TRACK.town(rows, n, S.get('cfg:places') || [])}
-        <div class="kid-day c-${kid}"><div class="kd-h">${M[kid].emoji} ${esc(M[kid].name)}의 오늘</div>
+        <div class="kid-day c-${kid}"><div class="kd-h">${av(kid, 's')} ${esc(M[kid].name)}의 오늘</div>
           ${steps || '<div class="empty">오늘은 학교·학원 일정이 없어요 🎈</div>'}</div>
       </div>
     </div>`;
@@ -785,7 +787,7 @@
     const inb = true;
     const unread = isNew(w);
     return `<div class="note ${unread ? 'unread' : ''}" ${unread ? `data-readwish="${w.id}"` : ''}>
-      <div class="nh">${M[w.from]?.emoji || '💌'} ${M[w.from]?.name || '가족'} → ${w.to === 'all' ? '가족 모두' : (M[w.to]?.name || '가족')} · ${TYPES[w.type] || ''}<span style="margin-left:auto">${fmtMD(ymd(new Date(w.at)))}</span></div>
+      <div class="nh">${M[w.from] ? av(w.from, 's') : '💌'} ${M[w.from]?.name || '가족'} → ${w.to === 'all' ? '가족 모두' : (M[w.to]?.name || '가족')} · ${TYPES[w.type] || ''}<span style="margin-left:auto">${fmtMD(ymd(new Date(w.at)))}</span></div>
       <div class="nb">${esc(w.text)}</div>
       ${(w.replies || []).map(r => `<div class="reply">↳ <b>${M[r.by]?.name}</b> ${esc(r.text)}</div>`).join('')}
       ${full && inb ? `<div class="acts"><button class="btn small ghost" data-replywish="${w.id}">💬 답장</button><button class="btn small ghost" data-heartwish="${w.id}">${(w.hearts || []).length ? '💖' : '🤍'} 마음 받았어요</button></div>` : (w.hearts?.length ? `<div class="tiny" style="margin-top:6px">💖 마음을 받았어요</div>` : '')}
@@ -1016,7 +1018,10 @@
       <div class="card" style="margin-bottom:12px">
         <h2>👨‍👩‍👧‍👦 가족 정보</h2>
         <p class="tiny" style="margin-top:0">이름과 학교는 가족 공용 저장소에만 저장돼요(공개 코드에는 없어요).</p>
+        <p class="tiny" style="margin:0 0 8px">얼굴을 누르면 사진을 고를 수 있어요. 사진은 작게 줄여서 우리 가족 시트에만 저장돼요.</p>
         ${MEMBERS.map(m => `<div class="row" style="align-items:center;margin-bottom:8px">
+          <label class="ph-pick" title="사진 고르기">${av(m.id, 'l')}<input type="file" accept="image/*" data-fam-photo="${m.id}" hidden></label>
+          ${photoOf(m.id) ? `<button class="linkish" data-delphoto="${m.id}" style="flex:0 0 auto;font-size:12px">사진 빼기</button>` : ''}
           <input type="text" data-fam-emoji="${m.id}" value="${esc(m.emoji)}" maxlength="4" style="flex:0 0 58px;text-align:center">
           <input type="text" data-fam-name="${m.id}" value="${esc(m.name)}" maxlength="8" placeholder="이름">
           ${m.role === 'kid' ? `<select data-fam-unit="${m.id}" style="flex:0 0 96px"><option value="쪽" ${m.readUnit !== '권' ? 'selected' : ''}>독서: 쪽</option><option value="권" ${m.readUnit === '권' ? 'selected' : ''}>독서: 권</option></select>` : ''}
@@ -1140,10 +1145,27 @@
   }
 
   document.addEventListener('change', e => {
+    const pf = e.target.closest('[data-fam-photo]');
+    if (pf && pf.files && pf.files[0]) { setPhoto(pf.dataset.famPhoto, pf.files[0], pf); return; }
     const r = e.target.closest('.prow'); if (!r) return;
     const id = r.dataset.pid; ui.draft[id] = ui.draft[id] || {};
     if (e.target.classList.contains('ptime')) ui.draft[id].time = e.target.value;
   });
+  // 사진을 가운데 정사각형으로 잘라 160px JPEG로 줄여 저장 (시트 한 칸에 들어가는 크기)
+  function setPhoto(who, file, input) {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const N = 160, c = document.createElement('canvas'); c.width = c.height = N;
+      const side = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2.6;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.drawImage(img, sx, Math.max(0, sy), side, side, 0, 0, N, N);
+      URL.revokeObjectURL(url);
+      S.put(`photo:${who}`, { src: c.toDataURL('image/jpeg', 0.82), at: Date.now() }, ui.me);
+      const lab = input.closest('.ph-pick'); if (lab) lab.firstElementChild.outerHTML = av(who, 'l');
+      toast(`${M[who]?.name || ''} 사진 넣었어요`);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('이 사진은 열 수 없어요'); };
+    img.src = url;
+  }
   // ── 끌어다 놓기: 왼쪽 '매일 할 일'을 오른쪽 '오늘의 할 일'로 ──
   // 마우스는 바로 끌고, 아이패드는 살짝 길게 누른 뒤 끌어요.
   const drag = { el: null, id: null, who: null, x0: 0, y0: 0, on: false, ghost: null, timer: null, moved: false };
@@ -1231,6 +1253,7 @@
     if (d.plansug) return addPlan(d.who, d.plansug);
     if (d.writediary) return openDiary(d.writediary);
     if (d.schedwho) { ui.schedWho = d.schedwho; render(); return; }
+    if (d.delphoto) { if (confirm(`${M[d.delphoto]?.name || ''} 사진을 뺄까요?`)) { S.del(`photo:${d.delphoto}`, ui.me); const l = document.querySelector(`[data-fam-photo="${d.delphoto}"]`)?.closest('.ph-pick'); if (l) l.firstElementChild.outerHTML = av(d.delphoto, 'l'); el.remove(); } return; }
     if (d.addsched !== undefined) return openSched(d.addsched);
     if (d.editsched) return openSched(null, d.editsched);
     if (d.weekdays) { document.querySelectorAll('[data-whopick="dow"] button').forEach(b => b.classList.toggle('on', ['1', '2', '3', '4', '5'].includes(b.dataset.v))); return; }

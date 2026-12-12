@@ -1026,3 +1026,9 @@ body { background: var(--bg); letter-spacing: -.2px; }
   .m-fig .talk::after { display: none; }
   .m-fig .talk .tag { position: static; display: inline-block; transform: none; font-size: 9.5px; padding: 0 6px; }
 }
+/* 얼굴 사진 */
+.av.ph { padding: 0; overflow: hidden; background: #fff; box-shadow: 0 0 0 2px color-mix(in srgb, var(--mc, #999) 45%, white); }
+.av.ph img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.ph-pick { flex: 0 0 auto; cursor: pointer; position: relative; }
+.ph-pick .av.l { width: 52px; height: 52px; font-size: 28px; }
+.ph-pick::after { content: "📷"; position: absolute; right: -4px; bottom: -2px; font-size: 14px; background: #fff; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
