@@ -4,10 +4,10 @@
   // 이름·학교 같은 집안 정보는 코드에 넣지 않아요 (공개 저장소에 올라가니까요).
   // 설정 → 가족 정보에서 정하면 가족 공용 저장소(비공개 구글 시트)에 저장돼요.
   const DEFAULT_MEMBERS = [
-    { id: 'dad', name: '아빠', emoji: '👨', role: 'parent', goal: 30 },
-    { id: 'mom', name: '엄마', emoji: '👩', role: 'parent', goal: 30 },
-    { id: 'kid1', name: '첫째', emoji: '👧', role: 'kid', goal: 40 },
-    { id: 'kid2', name: '둘째', emoji: '👦', role: 'kid', goal: 20 },
+    { id: 'dad', name: '아빠', emoji: '👨', role: 'parent', goal: 50 },
+    { id: 'mom', name: '엄마', emoji: '👩', role: 'parent', goal: 50 },
+    { id: 'kid1', name: '첫째', emoji: '👧', role: 'kid', goal: 100 },
+    { id: 'kid2', name: '둘째', emoji: '👦', role: 'kid', goal: 30 },
   ];
   const MEMBERS = DEFAULT_MEMBERS.map(m => ({ ...m }));
   const M = Object.fromEntries(MEMBERS.map(m => [m.id, m]));
@@ -18,6 +18,8 @@
     SCHOOL = f.school && f.school.code ? f.school : null;
   }
   const XP = { plan: 10, todo: 10, diary: 15, perPage: 1, perBook: 20 };
+  // 보석은 XP와 따로, 아껴서 줘요 (하루 10~15개쯤)
+  const GEMS = { todo: 1, allDone: 3, combo: 1, streak: { 3: 3, 7: 5, 14: 10, 30: 15, 50: 20, 100: 30, 200: 50, 365: 100 } };
 
   // ───────── 도우미 ─────────
   const $ = s => document.querySelector(s);
@@ -155,7 +157,8 @@
     let week = 0; for (let i = 0; i < 7; i++) week += map[addDays(mon, i)] || 0;
     const goal = S.get(`goal:${who}`)?.xp || M[who].goal;
     const bonus = S.list(`bonus:${who}:`).reduce((a, [, v]) => a + (v.gems || 0), 0);
-    return { today: map[t] || 0, streak, total, gems: total - spent + bonus, week, goal, map };
+    const doneN = S.list('done:').filter(([, v]) => v.who === who).length;
+    return { today: map[t] || 0, streak, total, gems: doneN * GEMS.todo - spent + bonus, week, goal, map };
   }
   const readPoints = who => S.list('read:').filter(([, v]) => v.who === who).reduce((a, [, v]) => a + (v.points || 0), 0);
 
@@ -431,7 +434,7 @@
       cells.push(`<button class="d ${d.slice(0, 7) !== month ? 'out' : ''} ${d === t ? 'today' : ''} ${big && d === ui.calSel && d !== t ? 'sel' : ''} ${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}" data-calsel="${d}">
         <span class="n">${parse(d).getDate()}</span>
         <span class="dots">${evs.slice(0, 3).map(e => `<i class="${evColor(e)}"></i>`).join('')}</span>
-        ${big ? evs.slice(0, 3).map(e => `<span class="lbl ${evColor(e)}">${esc(e.title)}</span>`).join('') : ''}
+        ${big ? evs.slice(0, 3).map(e => `<span class="lbl ${evColor(e)}" title="${esc(e.title)}">${esc(e.title)}</span>`).join('') : ''}
       </button>`);
     }
     return `<div class="cal ${big ? 'big' : ''}">${['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((d, i) => `<div class="dow">${DOW[i]}</div>`).join('')}${cells.join('')}</div>`;
@@ -682,7 +685,7 @@
         <div class="legend">${MEMBERS.map(m => `<span class="c-${m.id}"><i></i>${m.name}</span>`).join('')}<span style="--mc:var(--green)"><i></i>가족 함께</span></div>
       </div>
       <div class="grid">
-        <div class="card">
+        <div class="card" id="daySel">
           <h2>${fmtLong(ui.calSel)}</h2>
           ${sel.length ? sel.map(e => evRow(e)).join('') : '<div class="empty">일정이 없어요</div>'}
           ${selLunch ? `<div class="meal-row"><span class="mi l">${I('school', 'currentColor')}</span><div class="mb"><b>학교 점심</b><div>${selLunch.map(esc).join(', ')}</div></div></div>` : ''}
@@ -831,7 +834,14 @@
         <div class="log-row">✏️ 오늘의 한 줄 쓰기 <span class="pts">+${XP.diary}</span></div>
         <div class="log-row">📖 책 1쪽 읽기 <span class="pts">+${XP.perPage}</span></div>
         <div class="log-row">📚 그림책 1권 (권으로 기록할 때) <span class="pts">+${XP.perBook}</span></div>
-        <p class="tiny">하루 목표 XP를 채우면 링이 꽉 차요. 매일 조금씩 하면 🔥 연속 기록이 늘어나요. 모은 XP는 💎 보석이 되어 보상과 바꿀 수 있어요.</p>
+        <p class="tiny">하루 목표 XP를 채우면 링이 꽉 차요. 매일 조금씩 하면 🔥 연속 기록이 늘어나요. </p>
+        <h2 style="margin-top:14px">💎 보석 받는 법</h2>
+        <div class="log-row">✅ 할 일 하나 완료 <span class="pts">+${GEMS.todo}</span></div>
+        <div class="log-row">🎉 오늘 할 일 모두 끝 <span class="pts">+${GEMS.allDone}</span></div>
+        <div class="log-row">⚡ 5개 연속으로 체크 <span class="pts">+${GEMS.combo}</span></div>
+        <div class="log-row">🔥 연속 기록 3일 · 7일 · 14일 <span class="pts">+3 · +5 · +10</span></div>
+        <div class="log-row">🎁 보물길 상자 <span class="pts">+2~5</span></div>
+        <p class="tiny">하루에 보석 10~15개쯤 모여요. 모은 보석은 보상 가게에서 써요.</p>
         <div class="section-title" style="margin-top:6px">최근 7일</div>
         ${weekChart()}
       </div>
@@ -988,8 +998,8 @@
   function openReward() {
     sheet(`<h3>🎁 보상 추가</h3>
       <div class="field"><label>보상</label><div class="row"><input type="text" id="f_emoji" value="🎁" maxlength="2" style="flex:0 0 64px;text-align:center"><input type="text" id="f_title" placeholder="예) 주말 영화 고르기" maxlength="30"></div></div>
-      <div class="field"><label>필요한 보석</label><input type="number" id="f_cost" value="300" min="10" step="10" inputmode="numeric"></div>
-      <p class="tiny">참고: 할 일 1개 = 10, 한 줄 일기 = 15, 책 1쪽 = 1 보석. 하루 30~50개쯤 모여요.</p>
+      <div class="field"><label>필요한 보석</label><input type="number" id="f_cost" value="30" min="5" step="5" inputmode="numeric"></div>
+      <p class="tiny">참고: 할 일 1개 = 보석 1개, 하루 다 끝내면 +3. 하루 10~15개쯤 모여요. 아이스크림 30개, 주말 영화 고르기 50개 정도가 알맞아요.</p>
       <button class="btn block" data-act="saveReward">추가하기</button>`);
   }
 
@@ -1090,9 +1100,9 @@
     if (cmb.n < 2) { bar?.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'comboBar'; document.body.appendChild(bar); }
     const bonus = cmb.n % 5 === 0;
-    if (bonus) S.put(`bonus:${who}:${today()}:combo${cmb.n}`, { gems: 5, why: `${cmb.n}개 연속` }, ui.me);
+    if (bonus) S.put(`bonus:${who}:${today()}:combo${cmb.n}`, { gems: GEMS.combo, why: `${cmb.n}개 연속` }, ui.me);
     bar.className = 'combo-bar' + (bonus ? ' hot' : '');
-    bar.innerHTML = `<b>${cmb.n}개 연속!</b><div class="cb"><i style="width:${(cmb.n % 5 || 5) * 20}%"></i></div>${bonus ? `<span>${GEM} +5</span>` : '<span>5개마다 보석 💎</span>'}`;
+    bar.innerHTML = `<b>${cmb.n}개 연속!</b><div class="cb"><i style="width:${(cmb.n % 5 || 5) * 20}%"></i></div>${bonus ? `<span>${GEM} +${GEMS.combo}</span>` : '<span>5개마다 보석 💎</span>'}`;
     clearTimeout(cmb.t); cmb.t = setTimeout(() => bar.remove(), 2800);
   }
   function checkDayComplete(who) {
@@ -1100,13 +1110,13 @@
     if (!list.length || !list.every(x => x.done)) return;
     const key = `bonus:${who}:${t}:allDone`;
     const first = !S.get(key);
-    if (first) S.put(key, { gems: 20, why: '오늘 할 일 모두 완료' }, ui.me);
+    if (first) S.put(key, { gems: GEMS.allDone, why: '오늘 할 일 모두 완료' }, ui.me);
     setTimeout(() => celebrate(who, list.length, first), 450);
   }
   function celebrate(who, n, first) {
     const s = stats(who), pet = S.get(`pet:${who}`);
     const mark = STREAK_MARKS.includes(s.streak) && !S.get(`bonus:${who}:streak${s.streak}`);
-    if (mark) S.put(`bonus:${who}:streak${s.streak}`, { gems: s.streak * 2, why: `${s.streak}일 연속` }, ui.me);
+    if (mark) S.put(`bonus:${who}:streak${s.streak}`, { gems: GEMS.streak[s.streak] || 0, why: `${s.streak}일 연속` }, ui.me);
     confetti(140);
     sheet(`<div class="celebrate c-${who}">
       ${mark ? `<div class="big-flame">${FLAME}<b>${s.streak}</b><span>일 연속 기록!</span></div>`
@@ -1116,7 +1126,7 @@
       <div class="cel-stats">
         <div class="cs y"><small>오늘 XP</small><b>⚡ ${s.today}</b></div>
         <div class="cs o"><small>연속</small><b>🔥 ${s.streak}일</b></div>
-        <div class="cs b"><small>받은 보석</small><b>💎 +${(first ? 20 : 0) + (mark ? s.streak * 2 : 0)}</b></div>
+        <div class="cs b"><small>받은 보석</small><b>💎 +${n * GEMS.todo + (first ? GEMS.allDone : 0) + (mark ? GEMS.streak[s.streak] || 0 : 0)}</b></div>
       </div>
       <div class="tiny">완료한 일 ${n}개</div>
       <button class="btn block cel-go" data-act="closeSheet">계속하기</button>
@@ -1148,7 +1158,7 @@
   function openChest(who, n, el) {
     const mon = mondayOf(today()), k = `bonus:${who}:${mon}:chest${n}`;
     if (S.get(k)) return;
-    const g = [10, 15, 20, 25, 30][Math.floor(Math.random() * 5)] + (n === 7 ? 20 : 0);
+    const g = [2, 3, 4, 5][Math.floor(Math.random() * 4)] + (n === 7 ? 5 : 0);
     S.put(k, { gems: g, why: `보물상자 ${n}칸` }, ui.me);
     confetti(100);
     sheet(`<div class="celebrate"><div class="chest-big">🎁</div><h2>보물상자를 열었어요!</h2>
@@ -1304,7 +1314,9 @@
     if (d.addev) return openEvent(d.addev);
     if (d.editev) return openEvent(null, d.editev);
     if (d.calnav) { const [y, m] = ui.calMonth.split('-').map(Number); const nd = new Date(y, m - 1 + Number(d.calnav), 1); ui.calMonth = ymd(nd).slice(0, 7); ui.calSel = ui.calMonth === today().slice(0, 7) ? today() : ymd(nd); loadMonthMeals(); render(); return; }
-    if (d.calsel) { if (ui.tab !== 'cal') { ui.tab = 'cal'; localStorage.setItem('fam.tab', 'cal'); window.scrollTo(0, 0); } ui.calSel = d.calsel; if (d.calsel.slice(0, 7) !== ui.calMonth) ui.calMonth = d.calsel.slice(0, 7); loadWeekMeals(mondayOf(d.calsel)); render(); return; }
+    if (d.calsel) { if (ui.tab !== 'cal') { ui.tab = 'cal'; localStorage.setItem('fam.tab', 'cal'); window.scrollTo(0, 0); } ui.calSel = d.calsel; if (d.calsel.slice(0, 7) !== ui.calMonth) ui.calMonth = d.calsel.slice(0, 7); loadWeekMeals(mondayOf(d.calsel)); render();
+      const box = $('#daySel'); if (box) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); const r = box.getBoundingClientRect(); if (r.top > innerHeight - 120 || r.top < 0) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      return; }
     if (d.weeknav) { ui.week = addDays(ui.week, Number(d.weeknav)); render(); return; }
     if (d.editmenu) return openMenu(d.editmenu);
     if (d.pickschool) { pendingSchool = JSON.parse(d.pickschool); $('#f_school').value = pendingSchool.name; $('#schoolResults').innerHTML = `선택됨: <b>${esc(pendingSchool.name)}</b> (${esc(pendingSchool.addr)}) — 아래 저장을 눌러 주세요`; return; }
@@ -1407,7 +1419,7 @@
       }
       case 'saveReward': {
         const title = $('#f_title').value.trim(); if (!title) return $('#f_title').focus();
-        S.put(`reward:${uid()}`, { title, emoji: $('#f_emoji').value || '🎁', cost: Math.max(10, Number($('#f_cost').value) || 100) }, ui.me); closeSheet(); return;
+        S.put(`reward:${uid()}`, { title, emoji: $('#f_emoji').value || '🎁', cost: Math.max(5, Number($('#f_cost').value) || 30) }, ui.me); closeSheet(); return;
       }
       case 'connect': {
         const url = $('#f_url').value.trim(); if (!/^https:\/\/script\.google\.com\//.test(url)) return toast('script.google.com 으로 시작하는 주소를 넣어 주세요');

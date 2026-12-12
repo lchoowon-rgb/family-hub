@@ -186,7 +186,8 @@ hr.soft { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
 .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .cal-head h2 { margin: 0; flex: 1; }
 .cal-head .nav { width: 34px; height: 34px; border-radius: 10px; background: var(--soft); font-size: 18px; font-weight: 800; color: var(--sub); }
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
+.cal .d { min-width: 0; }
 .cal .dow { text-align: center; font-size: 11px; font-weight: 700; color: #9aa1ae; padding: 4px 0 6px; letter-spacing: .5px; }
 .cal .d { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 0 5px; min-height: 46px; border-radius: 12px; }
 .cal .d .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
@@ -1041,3 +1042,8 @@ body { background: var(--bg); letter-spacing: -.2px; }
 
 /* 🏡 처음 화면 버튼: 왼쪽 세로 메뉴(아이패드·맥)에서만 */
 .home-logo { display: none; }
+
+/* 달력: 날짜를 누르면 옆(폰은 아래) 상세 카드가 잠깐 빛나요 */
+#daySel.flash { animation: dayflash 1.2s ease; }
+@keyframes dayflash { 0% { box-shadow: 0 0 0 3px var(--blue); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.cal.big .d .lbl { max-width: 100%; }
