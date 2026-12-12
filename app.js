@@ -1043,9 +1043,33 @@
     sheet(`<h3>📖 우리 가족 일기장</h3>${items.length ? items.map(d => { const h = d.date !== last ? `<div class="section-title">${fmtLong(d.date)}</div>` : ''; last = d.date; return h + diaryItem(d.who, d.date, d); }).join('') : '<div class="empty">아직 일기가 없어요</div>'}`);
   }
 
+  // ── 설정 잠금: 이 기기에서만, 엄마·아빠 비밀번호 4자리 (기기에 해시로만 저장) ──
+  const LOCK = 'fam.lock.v1';
+  let unlockedUntil = 0;
+  const hashPin = async p => { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fam-pin:' + p)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); };
   function openSettings() {
+    if (localStorage.getItem(LOCK) && Date.now() > unlockedUntil) {
+      sheet(`<h3>🔒 엄마·아빠만 열 수 있어요</h3>
+        <p class="muted" style="margin-top:0">설정 비밀번호 4자리를 넣어 주세요</p>
+        <div class="field"><input type="password" id="f_pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="font-size:22px;letter-spacing:8px;text-align:center"></div>
+        <button class="btn block" data-act="unlockPin">열기</button>`);
+      setTimeout(() => $('#f_pin')?.focus(), 120);
+      return;
+    }
+    openSettings0();
+  }
+  function openSettings0() {
     const c = S.conn;
+    const locked = !!localStorage.getItem(LOCK);
     sheet(`<h3>⚙️ 설정</h3>
+      <div class="card" style="margin-bottom:12px">
+        <h2>🔒 이 기기 설정 잠금</h2>
+        ${locked ? `<p class="muted" style="margin:0 0 8px">잠겨 있어요. 설정을 열 때마다 비밀번호를 물어봐요. 연 뒤 5분 동안은 다시 묻지 않아요.</p>
+          <button class="btn block small ghost" data-act="clearLock">잠금 풀기</button>`
+        : `<p class="muted" style="margin:0 0 8px">아이 기기라면 잠가 두세요. 이 기기에서만 잠기고, 다른 가족 기기는 그대로예요.</p>
+          <div class="row"><input type="password" id="f_newpin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="숫자 4자리" autocomplete="off"><input type="password" id="f_newpin2" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="한 번 더" autocomplete="off"></div>
+          <button class="btn block small" data-act="setLock" style="margin-top:8px">이 기기 잠그기</button>`}
+      </div>
       <div class="card" style="margin-bottom:12px">
         <h2>🔗 가족 공용 저장소</h2>
         <p class="muted" style="margin-top:0">${c ? `연결됨 (${{ ok: '최신 상태', busy: '주고받는 중', err: '연결 오류 – 인터넷을 확인해 주세요', idle: '대기 중' }[S.status] || ''})` : '연결 안 됨 – 지금은 이 폰에만 저장돼요.'}</p>
@@ -1499,6 +1523,19 @@
         const ks = ['done:', 'plan:', 'bonus:', 'redeem:'].flatMap(p => S.list(p).map(([k]) => k));
         ks.forEach(k => S.del(k, ui.me)); S.flush(); closeSheet(); render(); toast(`리셋 완료! (${ks.length}개 정리)`); return;
       }
+      case 'unlockPin': {
+        const v = $('#f_pin')?.value || '';
+        hashPin(v).then(h => { if (h === localStorage.getItem(LOCK)) { unlockedUntil = Date.now() + 5 * 60 * 1000; openSettings0(); } else { toast('비밀번호가 달라요'); const i = $('#f_pin'); if (i) { i.value = ''; i.focus(); } } });
+        return;
+      }
+      case 'setLock': {
+        const a = $('#f_newpin').value, b = $('#f_newpin2').value;
+        if (!/^\d{4}$/.test(a)) { toast('숫자 4자리로 정해 주세요'); return; }
+        if (a !== b) { toast('두 번 넣은 숫자가 달라요'); return; }
+        hashPin(a).then(h => { localStorage.setItem(LOCK, h); unlockedUntil = Date.now() + 5 * 60 * 1000; toast('이 기기 설정을 잠갔어요 🔒'); openSettings0(); });
+        return;
+      }
+      case 'clearLock': if (confirm('이 기기의 설정 잠금을 풀까요?')) { localStorage.removeItem(LOCK); toast('잠금을 풀었어요'); openSettings0(); } return;
       case 'saveGoals': document.querySelectorAll('[data-goal]').forEach(i => S.put(`goal:${i.dataset.goal}`, { xp: Math.max(10, Number(i.value) || 30) }, ui.me)); toast('목표 저장!'); return;
       case 'saveNeis': {
         const v = $('#f_neis').value.trim(); v ? localStorage.setItem('fam.neisKey', v) : localStorage.removeItem('fam.neisKey');
@@ -1533,6 +1570,8 @@
     if (e.target.id === 'shopIn') { e.preventDefault(); addShop(); }
     if (e.target.id === 'planIn') { e.preventDefault(); addPlan(ui.viewer, e.target.value); }
   });
+  // 설정 비밀번호: 4자리를 다 넣으면 바로 열어요
+  document.addEventListener('input', e => { if (e.target.id === 'f_pin' && e.target.value.length === 4) $('[data-act="unlockPin"]')?.click(); });
 
   let pendingSchool = null;
   function loadMonthMeals() {
