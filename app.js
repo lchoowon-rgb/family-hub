@@ -1108,9 +1108,14 @@
   }
   // ── 게임 보상: 콤보 · 하루 완료 축하 · 연속 기록 · 보물상자 ──
   const STREAK_MARKS = [3, 7, 14, 30, 50, 100, 200, 365];
-  const cmb = { who: null, n: 0, at: 0 };
-  function combo(who) {
+  // 연속 체크: 서로 다른 할 일을 처음 체크할 때만 1씩 늘어요. 체크를 끄면 연속이 끊기고, 다시 켜도 늘지 않아요
+  const cmb = { who: null, n: 0, at: 0, seen: new Set(), day: '' };
+  function combo(who, id) {
     const now = Date.now();
+    if (cmb.day !== today()) { const sv = JSON.parse(localStorage.getItem('fam.cmbseen') || '{}'); cmb.day = today(); cmb.seen = new Set(sv.day === cmb.day ? sv.keys : []); }
+    const key = `${who}:${id}`;
+    if (cmb.seen.has(key)) return; cmb.seen.add(key);
+    localStorage.setItem('fam.cmbseen', JSON.stringify({ day: cmb.day, keys: [...cmb.seen] }));
     if (cmb.who === who && now - cmb.at < 5 * 60 * 1000) cmb.n++; else { cmb.who = who; cmb.n = 1; }
     cmb.at = now;
     let bar = $('#comboBar');
@@ -1313,8 +1318,8 @@
     if (d.todoview) { ui.todoView = d.todoview; render(); return; }
     if (d.toggle) {
       const k = `done:${d.toggle}:${d.date}`;
-      if (S.get(k)) S.del(k, ui.me);
-      else { S.put(k, { who: d.who, date: d.date, by: ui.me, at: Date.now() }, ui.me); xpPop(el, XP.todo); combo(d.who); checkDayComplete(d.who); }
+      if (S.get(k)) { S.del(k, ui.me); if (cmb.who === d.who) { cmb.n = 0; $('#comboBar')?.remove(); } }
+      else { S.put(k, { who: d.who, date: d.date, by: ui.me, at: Date.now() }, ui.me); xpPop(el, XP.todo); combo(d.who, d.toggle); checkDayComplete(d.who); }
       return;
     }
     if (d.deltodo) {
