@@ -4,10 +4,10 @@
   // 이름·학교 같은 집안 정보는 코드에 넣지 않아요 (공개 저장소에 올라가니까요).
   // 설정 → 가족 정보에서 정하면 가족 공용 저장소(비공개 구글 시트)에 저장돼요.
   const DEFAULT_MEMBERS = [
-    { id: 'dad', name: '아빠', emoji: '👨', role: 'parent', goal: 50 },
-    { id: 'mom', name: '엄마', emoji: '👩', role: 'parent', goal: 50 },
+    { id: 'dad', name: '아빠', emoji: '👨', role: 'parent', goal: 100 },
+    { id: 'mom', name: '엄마', emoji: '👩', role: 'parent', goal: 100 },
     { id: 'kid1', name: '첫째', emoji: '👧', role: 'kid', goal: 100 },
-    { id: 'kid2', name: '둘째', emoji: '👦', role: 'kid', goal: 30 },
+    { id: 'kid2', name: '둘째', emoji: '👦', role: 'kid', goal: 100 },
   ];
   const MEMBERS = DEFAULT_MEMBERS.map(m => ({ ...m }));
   const M = Object.fromEntries(MEMBERS.map(m => [m.id, m]));
