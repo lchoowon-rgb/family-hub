@@ -17,7 +17,7 @@
     for (const d of DEFAULT_MEMBERS) Object.assign(M[d.id], d, (f.members || {})[d.id] || {});
     SCHOOL = f.school && f.school.code ? f.school : null;
   }
-  const XP = { plan: 10, todo: 10, diary: 15, perPage: 1, perBook: 20 };
+  const XP = { plan: 10, todo: 10, diary: 10, read: 10, perPage: 1, perBook: 20 }; // XP는 무엇을 하든 한 번에 10. perPage·perBook은 독서 친구 성장 점수
   // 보석은 XP와 따로, 아껴서 줘요 (하루 10~15개쯤)
   const GEMS = { todo: 1, allDone: 3, combo: 1, streak: { 3: 3, 7: 5, 14: 10, 30: 15, 50: 20, 100: 30, 200: 50, 365: 100 } };
 
@@ -152,7 +152,8 @@
     const add = (d, n) => { map[d] = (map[d] || 0) + n; };
     for (const [k, v] of S.list('done:')) if (v.who === who && doneCounts(k, v)) add(v.date, XP.todo);
     for (const [k, v] of S.list(`diary:${who}:`)) if (v.text || v.mood) add(k.split(':')[2], XP.diary);
-    for (const [, v] of S.list('read:')) if (v.who === who) add(v.date, v.points || 0);
+    const readDays = new Set(); for (const [, v] of S.list('read:')) if (v.who === who) readDays.add(v.date);
+    readDays.forEach(d => add(d, XP.read)); // 독서는 하루 한 번 10 XP
     for (const [k, v] of S.list(`plan:${who}:`)) { const d = k.split(':')[2];
       if (v.final !== false && ((v.pick || []).length || S.list('todo:').some(([, t]) => t.who === who && t.date === d && (!t.repeat || t.repeat === 'none')))) add(d, XP.plan); }
     return map;
@@ -849,8 +850,8 @@
         <h2>⚡ XP 얻는 법</h2>
         <div class="log-row">✅ 할 일 하나 완료 <span class="pts">+${XP.todo}</span></div>
         <div class="log-row">✏️ 오늘의 한 줄 쓰기 <span class="pts">+${XP.diary}</span></div>
-        <div class="log-row">📖 책 1쪽 읽기 <span class="pts">+${XP.perPage}</span></div>
-        <div class="log-row">📚 그림책 1권 (권으로 기록할 때) <span class="pts">+${XP.perBook}</span></div>
+        <div class="log-row">🎯 오늘 계획 세우기 <span class="pts">+${XP.plan}</span></div>
+        <div class="log-row">📖 독서 기록 (하루 한 번) <span class="pts">+${XP.read}</span></div>
         <p class="tiny">하루 목표 XP를 채우면 링이 꽉 차요. 매일 조금씩 하면 🔥 연속 기록이 늘어나요. </p>
         <h2 style="margin-top:14px">💎 보석 받는 법</h2>
         <div class="log-row">✅ 할 일 하나 완료 <span class="pts">+${GEMS.todo}</span></div>
