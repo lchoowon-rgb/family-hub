@@ -1032,3 +1032,9 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .ph-pick { flex: 0 0 auto; cursor: pointer; position: relative; }
 .ph-pick .av.l { width: 52px; height: 52px; font-size: 28px; }
 .ph-pick::after { content: "📷"; position: absolute; right: -4px; bottom: -2px; font-size: 14px; background: #fff; border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+/* 폰: 칸이 위아래로 쌓이면 오늘의 할 일을 위로, 안내 문구도 '아래'로 */
+.hint-n { display: none; }
+@media (max-width: 699px) {
+  .hint-w { display: none; } .hint-n { display: inline; }
+  .plan2 .pcol.today { order: -1; }
+}

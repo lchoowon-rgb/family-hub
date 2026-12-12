@@ -559,7 +559,7 @@
         ${ui.tpick === x.id ? timePop(x.id, tv, who) : ''}</div>`; }).join('');
     const sug = SUGGEST[kid ? 'kid' : 'parent'].filter(x => !right.some(m => m.t.text === x));
     return `<div class="plan">
-      <div class="plan-h"><span class="plan-ico">🎯</span><div><b>${nm}${kid ? '아' : '님'}, 오늘 할 일을 골라 계획을 세워 볼까요?</b> <span class="tiny">왼쪽에서 골라 오른쪽에 넣기 · 다 세우면 <b style="color:var(--green-d)">+${XP.plan} XP</b></span></div></div>
+      <div class="plan-h"><span class="plan-ico">🎯</span><div><b>${nm}${kid ? '아' : '님'}, 오늘 할 일을 골라 계획을 세워 볼까요?</b> <span class="tiny"><span class="hint-w">왼쪽에서 골라 오른쪽에 넣기</span><span class="hint-n">아래 매일 할 일에서 골라 넣기</span> · 다 세우면 <b style="color:var(--green-d)">+${XP.plan} XP</b></span></div></div>
       <div class="plan2">
         <div class="pcol">
           <div class="pcol-h"><b>📋 매일 할 일</b>${routines.length ? (() => { const tIds = routines.filter(x => occurs(x.t, today())).map(x => x.id); const allIn = tIds.length && tIds.every(id => pick.includes(id)); return `<button class="linkish" data-pickall="${who}">${allIn ? '다 빼기' : '오늘 것 다 넣기'}</button>`; })() : ''}</div>
@@ -568,7 +568,7 @@
         </div>
         <div class="pcol today">
           <div class="pcol-h"><b>⭐ 오늘의 할 일</b><span class="tiny">${right.length}개</span></div>
-          ${rrows || '<div class="empty">왼쪽에서 골라 넣어 보세요 👈</div>'}
+          ${rrows || '<div class="empty"><span class="hint-w">왼쪽에서 골라 넣어 보세요 👈</span><span class="hint-n">아래 매일 할 일에서 골라 넣어 보세요 👇</span></div>'}
           <div class="inline-add"><input type="text" id="planIn" placeholder="더 하고 싶은 일 적기" maxlength="40" enterkeyhint="done"><button class="btn small" data-act="addPlan" data-who="${who}">＋</button></div>
           <div class="quick">${sug.slice(0, 3).map(x => `<button class="pill" data-plansug="${esc(x)}" data-who="${who}">＋ ${esc(x)}</button>`).join('')}</div>
           <button class="btn block" data-act="planDone" data-who="${who}" ${right.length ? '' : 'disabled'}>✓ 이렇게 할게요</button>
