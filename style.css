@@ -1050,3 +1050,17 @@ body { background: var(--bg); letter-spacing: -.2px; }
 
 /* 생활습관: 늘 들어가는 할 일 표시 */
 .prow .pfix { width: 28px; text-align: center; font-size: 14px; opacity: .7; }
+
+/* XP 칩: 마우스를 올리거나 누르면 오늘 XP 내역이 작게 떠요 */
+.xp-chip { position: relative; cursor: help; outline: none; }
+.xp-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; min-width: 230px; max-width: 300px;
+  background: #fff; color: var(--ink); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 28px rgba(31,33,48,.18); font-size: 13px; text-align: left; }
+.xp-pop > b { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+.xp-pop .xr { display: flex; gap: 10px; justify-content: space-between; padding: 3px 0; }
+.xp-pop .xr span { font-size: 13px; font-weight: 600; color: var(--ink); white-space: normal; overflow: hidden; text-overflow: ellipsis; }
+.xp-pop .xr em { font-style: normal; font-weight: 800; color: var(--green-d, #3f9a00); white-space: nowrap; }
+.xp-pop .xr.none { color: var(--sub); font-size: 12.5px; }
+.xp-pop .xr.sum { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+.xp-pop .xr.sum span { font-weight: 800; }
+.xp-chip:hover .xp-pop, .xp-chip:focus .xp-pop, .xp-chip:focus-within .xp-pop { display: block; }
+@media (max-width: 700px) { .xp-pop { left: 0; min-width: 220px; } }

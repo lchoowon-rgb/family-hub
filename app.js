@@ -147,15 +147,21 @@
     const p = S.get(`plan:${v.who}:${v.date}`);
     return !p || !Array.isArray(p.pick) || p.pick.includes(id);
   }
-  function xpByDay(who) {
-    const map = {};
-    const add = (d, n) => { map[d] = (map[d] || 0) + n; };
-    for (const [k, v] of S.list('done:')) if (v.who === who && doneCounts(k, v)) add(v.date, XP.todo);
-    for (const [k, v] of S.list(`diary:${who}:`)) if (v.text || v.mood) add(k.split(':')[2], XP.diary);
-    const readDays = new Set(); for (const [, v] of S.list('read:')) if (v.who === who) readDays.add(v.date);
-    readDays.forEach(d => add(d, XP.read)); // 독서는 하루 한 번 10 XP
+  // XP 내역: 하루마다 [이름, 점수] 목록. 합계와 팝업이 같은 규칙을 써요
+  function xpItems(who) {
+    const out = {};
+    const add = (d, label, n) => (out[d] = out[d] || []).push([label, n]);
+    for (const [k, v] of S.list('done:')) if (v.who === who && doneCounts(k, v)) add(v.date, '✅ ' + (S.get(`todo:${k.split(':')[1]}`)?.text || '할 일'), XP.todo);
+    for (const [k, v] of S.list(`diary:${who}:`)) if (v.text || v.mood) add(k.split(':')[2], '✏️ 오늘의 한 줄', XP.diary);
+    const readDays = {}; for (const [, v] of S.list('read:')) if (v.who === who) (readDays[v.date] = readDays[v.date] || []).push(v.book || '책');
+    for (const d in readDays) add(d, '📖 독서 기록 · ' + [...new Set(readDays[d])].join(', '), XP.read); // 독서는 하루 한 번
     for (const [k, v] of S.list(`plan:${who}:`)) { const d = k.split(':')[2];
-      if (v.final !== false && ((v.pick || []).length || S.list('todo:').some(([, t]) => t.who === who && t.date === d && (!t.repeat || t.repeat === 'none')))) add(d, XP.plan); }
+      if (v.final !== false && ((v.pick || []).length || S.list('todo:').some(([, t]) => t.who === who && t.date === d && (!t.repeat || t.repeat === 'none')))) add(d, '🎯 오늘 계획 세우기', XP.plan); }
+    return out;
+  }
+  function xpByDay(who) {
+    const map = {}, items = xpItems(who);
+    for (const d in items) map[d] = items[d].reduce((a, x) => a + x[1], 0);
     return map;
   }
   function stats(who) {
@@ -269,10 +275,16 @@
     </header>`;
   }
 
+  function xpBreakdown(who, s) {
+    const l = xpItems(who)[today()] || [];
+    return `<div class="xp-pop" role="tooltip"><b>오늘 XP 내역</b>
+      ${l.length ? l.map(([t, n]) => `<div class="xr"><span>${esc(t)}</span><em>+${n}</em></div>`).join('') : '<div class="xr none">아직 없어요. 할 일을 체크하면 +10씩 쌓여요</div>'}
+      <div class="xr sum"><span>합계</span><em>${s.today} / ${s.goal}</em></div></div>`;
+  }
   function topStats(who) {
     const s = stats(who);
     return `<div class="top-stats">
-      <div class="tchip lime">${ring(s.today, s.goal, '#58cc02')}<b>${s.today}<small>/${s.goal}</small></b><span>오늘 XP</span></div>
+      <div class="tchip lime xp-chip" tabindex="0" aria-label="오늘 XP 내역 보기">${ring(s.today, s.goal, '#58cc02')}<b>${s.today}<small>/${s.goal}</small></b><span>오늘 XP</span>${xpBreakdown(who, s)}</div>
       <div class="tchip pink">${s.streak ? FLAME : FLAME_OFF}<b style="color:${s.streak ? '#ff7a00' : 'inherit'}">${s.streak}일</b><span>연속</span></div>
       <div class="tchip blue">${GEM}<b style="color:#1c9ee6">${s.gems}</b><span>보석</span></div></div>`;
   }
