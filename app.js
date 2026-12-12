@@ -560,7 +560,7 @@
       <div class="plan-h"><span class="plan-ico">🎯</span><div><b>${nm}${kid ? '아' : '님'}, 오늘 할 일을 골라 계획을 세워 볼까요?</b> <span class="tiny">왼쪽에서 골라 오른쪽에 넣기 · 다 세우면 <b style="color:var(--green-d)">+${XP.plan} XP</b></span></div></div>
       <div class="plan2">
         <div class="pcol">
-          <div class="pcol-h"><b>📋 매일 할 일</b>${routines.length ? `<button class="linkish" data-pickall="${who}">오늘 것 다 넣기</button>` : ''}</div>
+          <div class="pcol-h"><b>📋 매일 할 일</b>${routines.length ? (() => { const tIds = routines.filter(x => occurs(x.t, today())).map(x => x.id); const allIn = tIds.length && tIds.every(id => pick.includes(id)); return `<button class="linkish" data-pickall="${who}">${allIn ? '다 빼기' : '오늘 것 다 넣기'}</button>`; })() : ''}</div>
           ${left || '<div class="empty">매일 할 일이 없어요.<br>＋ 할 일 추가에서 반복으로 넣어 두세요</div>'}
           <button class="add-btn" data-addtodo="${who}">＋ 매일 할 일 추가</button>
         </div>
@@ -1220,7 +1220,7 @@
       const y = scrollY; savePlan(d.who, p); render(); scrollTo(0, y); return;
     }
     if (d.pickr) { const p = planOf(d.who); const set = new Set(p.pick || []); set.has(d.pickr) ? set.delete(d.pickr) : set.add(d.pickr); p.pick = [...set]; return savePlan(d.who, p); }
-    if (d.pickall) { const p = planOf(d.pickall); const ids = S.list('todo:').filter(([, t]) => t.who === d.pickall && t.repeat && t.repeat !== 'none' && occurs(t, today())).map(([k]) => k.slice(5)); p.pick = [...new Set([...(p.pick || []), ...ids])]; return savePlan(d.pickall, p); }
+    if (d.pickall) { const p = planOf(d.pickall); const ids = S.list('todo:').filter(([, t]) => t.who === d.pickall && t.repeat && t.repeat !== 'none' && occurs(t, today())).map(([k]) => k.slice(5)); const cur = p.pick || []; const allIn = ids.length && ids.every(id => cur.includes(id)); p.pick = allIn ? cur.filter(id => !ids.includes(id)) : [...new Set([...cur, ...ids])]; return savePlan(d.pickall, p); }
     if (d.unpick) {
       const t = S.get(`todo:${d.unpick}`);
       if (t && (!t.repeat || t.repeat === 'none')) { if (t.group === '오늘의 계획' || confirm(`"${t.text}" 오늘 할 일에서 지울까요?`)) S.del(`todo:${d.unpick}`, ui.me); return; }
