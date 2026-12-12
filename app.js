@@ -327,7 +327,7 @@
     if (big) return `<div class="member-block big c-${who}">
       ${list.length ? `<div class="big-prog"><div class="bar"><i style="width:${pct}%"></i></div><b>${done}/${list.length}${done === list.length ? ' 🎉' : ''}</b></div>` : ''}
       ${rows || `<div class="empty">아직 할 일이 없어요. 위에서 오늘의 계획을 세워 보세요!</div>`}
-      <button class="add-btn" data-addtodo="${who}">＋ 할 일 추가</button>
+      ${date === today() && planIsDone(who, date) ? `<button class="add-btn" data-act="replan" data-who="${who}">← 계획 화면으로 돌아가서 고치기</button>` : `<button class="add-btn" data-addtodo="${who}">＋ 할 일 추가</button>`}
     </div>`;
     return `<div class="member-block c-${who}">
       <button class="member-head" data-opentodo="${who}">${av(who)}${M[who].name}<span class="prog">${list.length ? `${done}/${list.length}${done === list.length ? ' 🎉' : ''}` : ''} <span class="caret">${open ? '▲' : '▼'}</span></span></button>
@@ -531,7 +531,8 @@
     if (plan && plan.final !== false) {
       const l = todosFor(who, date);
       return `<div class="plan done"><span>🎯</span><div><b>오늘 계획 완료!</b> ${l.filter(x => x.done).length}/${l.length}개 했어요
-        <div class="tiny">시간 순서대로 아래에 정리했어요 · <button class="linkish" data-act="replan" data-who="${who}">계획 고치기</button></div></div></div>`;
+        <div class="tiny">시간 순서대로 아래에 정리했어요</div></div>
+        <button class="back-plan" data-act="replan" data-who="${who}">← 계획 고치기</button></div>`;
     }
     const pick = plan?.pick || [], times = plan?.times || {};
     // 왼쪽: 매일 할 일 (반복되는 할 일)

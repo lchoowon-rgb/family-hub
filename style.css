@@ -998,3 +998,7 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .my-main .member-block.big .big-prog { margin-bottom: 6px; }
 .my-main .plan.done { margin-bottom: 8px; }
 .top .subt { white-space: nowrap; }
+.plan.done { display: flex; align-items: center; gap: 12px; }
+.plan.done > div { flex: 1; }
+.back-plan { flex: none; background: #fff; border: 2px solid var(--ink); color: var(--ink); border-radius: 99px; padding: 10px 18px; font-weight: 900; font-size: 15px; box-shadow: 0 3px 0 var(--ink); }
+.back-plan:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
