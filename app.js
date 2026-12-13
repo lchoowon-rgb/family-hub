@@ -19,7 +19,8 @@
   }
   const XP = { plan: 10, todo: 10, diary: 10, read: 10, perPage: 1, perBook: 20 }; // XP는 무엇을 하든 한 번에 10. perPage·perBook은 독서 친구 성장 점수
   // 보석은 XP와 따로, 아껴서 줘요 (하루 10~15개쯤)
-  const GEMS = { todo: 1, allDone: 3, combo: 1, streak: { 3: 3, 7: 5, 14: 10, 30: 15, 50: 20, 100: 30, 200: 50, 365: 100 } };
+  // 보석은 천천히: 할 일마다 주지 않고, 하루 목표 XP를 채운 날에만 줘요 (하루 최대 5~8개)
+  const GEMS = { todo: 0, goal: 5, allDone: 3, combo: 0, streak: { 3: 3, 7: 5, 14: 10, 30: 15, 50: 20, 100: 30, 200: 50, 365: 100 } };
 
   // ───────── 도우미 ─────────
   const $ = s => document.querySelector(s);
@@ -182,7 +183,7 @@
       return a + Math.min(v.gems || 0, 10);
     }, 0);
     const doneN = S.list('done:').filter(([k, v]) => v.who === who && doneCounts(k, v)).length;
-    return { today: map[t] || 0, streak, total, gems: doneN * GEMS.todo - spent + bonus, week, goal, map };
+    return { today: map[t] || 0, streak, total, gems: Object.values(map).filter(x => x >= goal).length * GEMS.goal - spent + bonus, week, goal, map };
   }
   const readPoints = who => S.list('read:').filter(([, v]) => v.who === who).reduce((a, [, v]) => a + (v.points || 0), 0);
 
@@ -866,12 +867,11 @@
         <div class="log-row">📖 독서 기록 (하루 한 번) <span class="pts">+${XP.read}</span></div>
         <p class="tiny">하루 목표 XP를 채우면 링이 꽉 차요. 매일 조금씩 하면 🔥 연속 기록이 늘어나요. </p>
         <h2 style="margin-top:14px">💎 보석 받는 법</h2>
-        <div class="log-row">✅ 할 일 하나 완료 <span class="pts">+${GEMS.todo}</span></div>
+        <div class="log-row">⭐ 하루 목표 XP 채우기 <span class="pts">+${GEMS.goal}</span></div>
         <div class="log-row">🎉 오늘 할 일 모두 끝 <span class="pts">+${GEMS.allDone}</span></div>
-        <div class="log-row">⚡ 5개 연속으로 체크 <span class="pts">+${GEMS.combo}</span></div>
         <div class="log-row">🔥 연속 기록 3일 · 7일 · 14일 <span class="pts">+3 · +5 · +10</span></div>
         <div class="log-row">🎁 보물길 상자 <span class="pts">+2~5</span></div>
-        <p class="tiny">하루에 보석 10~15개쯤 모여요. 모은 보석은 보상 가게에서 써요.</p>
+        <p class="tiny">할 일 하나하나로는 보석이 생기지 않아요. 목표를 채운 날에만 하루 5~8개, 일주일이면 40개 안팎이 모여요. 모은 보석은 보상 가게에서 써요.</p>
         <div class="section-title" style="margin-top:6px">최근 7일</div>
         ${weekChart()}
       </div>
@@ -1029,7 +1029,7 @@
     sheet(`<h3>🎁 보상 추가</h3>
       <div class="field"><label>보상</label><div class="row"><input type="text" id="f_emoji" value="🎁" maxlength="2" style="flex:0 0 64px;text-align:center"><input type="text" id="f_title" placeholder="예) 주말 영화 고르기" maxlength="30"></div></div>
       <div class="field"><label>필요한 보석</label><input type="number" id="f_cost" value="30" min="5" step="5" inputmode="numeric"></div>
-      <p class="tiny">참고: 할 일 1개 = 보석 1개, 하루 다 끝내면 +3. 하루 10~15개쯤 모여요. 아이스크림 30개, 주말 영화 고르기 50개 정도가 알맞아요.</p>
+      <p class="tiny">참고: 하루 목표를 채우면 보석 5개, 다 끝내면 +3. 일주일에 40개 안팎이 모여요. 일주일 모아 받는 보상이면 40개쯤이 알맞아요.</p>
       <button class="btn block" data-act="saveReward">추가하기</button>`);
   }
 
@@ -1159,9 +1159,8 @@
     if (cmb.n < 2) { bar?.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'comboBar'; document.body.appendChild(bar); }
     const bonus = cmb.n % 5 === 0;
-    if (bonus) S.put(`bonus:${who}:${today()}:combo${cmb.n}`, { gems: GEMS.combo, why: `${cmb.n}개 연속` }, ui.me);
     bar.className = 'combo-bar' + (bonus ? ' hot' : '');
-    bar.innerHTML = `<b>${cmb.n}개 연속!</b><div class="cb"><i style="width:${(cmb.n % 5 || 5) * 20}%"></i></div>${bonus ? `<span>${GEM} +${GEMS.combo}</span>` : '<span>5개마다 보석 💎</span>'}`;
+    bar.innerHTML = `<b>${cmb.n}개 연속!</b><div class="cb"><i style="width:${(cmb.n % 5 || 5) * 20}%"></i></div><span>${bonus ? '대단해요! 🔥' : '좋아요, 계속!'}</span>`;
     clearTimeout(cmb.t); cmb.t = setTimeout(() => bar.remove(), 2800);
   }
   function checkDayComplete(who) {
@@ -1185,7 +1184,7 @@
       <div class="cel-stats">
         <div class="cs y"><small>오늘 XP</small><b>⚡ ${s.today}</b></div>
         <div class="cs o"><small>연속</small><b>🔥 ${s.streak}일</b></div>
-        <div class="cs b"><small>받은 보석</small><b>💎 +${n * GEMS.todo + (first ? GEMS.allDone : 0) + (mark ? GEMS.streak[s.streak] || 0 : 0)}</b></div>
+        <div class="cs b"><small>받은 보석</small><b>💎 +${(s.today >= s.goal ? GEMS.goal : 0) + (first ? GEMS.allDone : 0) + (mark ? GEMS.streak[s.streak] || 0 : 0)}</b></div>
       </div>
       <div class="tiny">완료한 일 ${n}개</div>
       <button class="btn block cel-go" data-act="closeSheet">계속하기</button>
