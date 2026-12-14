@@ -1064,3 +1064,7 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .xp-pop .xr.sum span { font-weight: 800; }
 .xp-chip:hover .xp-pop, .xp-chip:focus .xp-pop, .xp-chip:focus-within .xp-pop { display: block; }
 @media (max-width: 700px) { .xp-pop { left: 0; min-width: 220px; } }
+.kid-day .day-who { gap: 6px; flex-wrap: wrap; }
+.kid-day .day-who .pill { padding: 4px 10px; font-size: 13px; }
+.kd-h { display: flex; align-items: center; gap: 6px; }
+.kd-h .more { margin-left: auto; }

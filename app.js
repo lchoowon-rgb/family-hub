@@ -486,8 +486,10 @@
       return { id: m.id, name: esc(m.name), emoji: m.emoji, color: MCOLOR[m.id],
         cur: find(l, b => TRACK.toMin(b.start) <= n && n < TRACK.toMin(b.end)), next: find(l, b => TRACK.toMin(b.start) > n && b.kind !== 'move'), prev: [...l].reverse().find(b => TRACK.toMin(b.end) <= n && b.kind !== 'move') || null };
     });
-    // 학교 다니는 아이의 오늘 일정 줄
-    const kid = SCHOOL?.who || 'kid1';
+    // 오른쪽 '오늘' 칸: 아이·엄마·아빠 중 골라 보기
+    const kid0 = SCHOOL?.who || 'kid1';
+    const kid = M[ui.dayWho] ? ui.dayWho : kid0;
+    const isParent = kid === 'dad' || kid === 'mom';
     const kl = schedFor(kid, t);
     const nextIdx = kl.findIndex(b => TRACK.toMin(b.start) > n);
     const hm = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : `${m}분`;
@@ -502,8 +504,10 @@
     return `<div class="card town-card">
       <div class="town-head"><b>🏘️ 지금 우리 가족은?</b><span class="tiny">${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}</span><button class="more" data-calmode="sched">시간표 ✎</button></div>
       <div class="town-wrap">${TRACK.town(rows, n, S.get('cfg:places') || [])}
-        <div class="kid-day c-${kid}"><div class="kd-h">${av(kid, 's')} ${esc(M[kid].name)}의 오늘</div>
-          ${steps || '<div class="empty">오늘은 학교·학원 일정이 없어요 🎈</div>'}</div>
+        <div class="kid-day c-${kid}">
+          <div class="pills day-who">${MEMBERS.filter(m => m.id !== 'kid2').map(m => `<button class="pill ${m.id === kid ? 'on' : ''}" data-daywho="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>
+          <div class="kd-h">${av(kid, 's')} ${esc(M[kid].name)}의 오늘${isParent ? `<button class="more" data-commute="${kid}">🚗 출퇴근 ✎</button>` : ''}</div>
+          ${steps || (isParent ? `<div class="empty">오늘은 출퇴근 일정이 없어요<br><button class="btn small" data-commute="${kid}" style="margin-top:8px">🚗 출퇴근 시간 넣기</button></div>` : '<div class="empty">오늘은 학교·학원 일정이 없어요 🎈</div>')}</div>
       </div>
     </div>`;
   }
@@ -697,6 +701,7 @@
             <span class="st">${esc(b.start)}–${esc(b.end)}</span><span class="sp">${f === 'all' ? M[b.who]?.emoji + ' ' : ''}${kindOf(b).emoji} ${esc(b.place || kindOf(b).label)}</span></button>`).join('')}
           <button class="sadd" data-addsched="${dw}">＋</button></div>`;
       }).join('')}</div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">${MEMBERS.filter(m => m.id === 'dad' || m.id === 'mom').map(m => `<button class="btn small" data-commute="${m.id}">🚗 ${esc(m.name)} 출퇴근 넣기</button>`).join('')}</div>
       <p class="tiny">요일마다 시간이 다르면 요일별로 따로 넣고, 같으면 요일을 여러 개 골라 한 번에 넣으세요.</p>
     </div>`;
   }
@@ -1008,6 +1013,24 @@
         <div class="who-pick" data-whopick="dow" data-multi="1">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${days.includes(d) ? 'on' : ''}" data-v="${d}" style="--mc:var(--blue);padding:6px 13px">${DOW[d]}</button>`).join('')}</div></div>
       <div class="row"><button class="btn block" data-act="saveSched" data-id="${id || ''}">${b ? '고치기' : '추가하기'}</button>
       ${b ? `<button class="btn block red" data-act="delSched" data-id="${id}">지우기</button>` : ''}</div>`);
+  }
+
+  // 출퇴근 한 번에: 집→회사 이동 / 회사 / 회사→집 이동 세 칸으로 저장
+  function openCommute(who) {
+    const g = k => S.get(`sched:${who}-commute-${k}`);
+    const go = g('go'), work = g('work'), back = g('back');
+    const place = work?.place || (S.get('cfg:places') || []).find(p => p.who === who)?.name || '회사';
+    const days = work?.dow || [1, 2, 3, 4, 5];
+    const v = (b, f, d) => esc(b?.[f] || d);
+    sheet(`<h3>🚗 ${esc(M[who].name)} 출퇴근</h3>
+      <div class="field"><label>회사 이름</label><input type="text" id="f_cplace" value="${esc(place)}" maxlength="20"></div>
+      <div class="field"><label>🌅 출근 (집에서 나가는 시간 → 회사 도착)</label><div class="row"><input type="time" id="f_go1" value="${v(go, 'start', '08:00')}"><input type="time" id="f_go2" value="${v(go, 'end', work?.start || '09:00')}"></div></div>
+      <div class="field"><label>🌙 퇴근 (회사에서 나오는 시간 → 집 도착)</label><div class="row"><input type="time" id="f_bk1" value="${v(back, 'start', work?.end || '18:00')}"><input type="time" id="f_bk2" value="${v(back, 'end', '19:00')}"></div></div>
+      <div class="field"><label>요일 <button type="button" class="pill" data-weekdays="1" style="margin-left:6px;padding:2px 9px;font-size:12px">평일 모두</button></label>
+        <div class="who-pick" data-whopick="dow" data-multi="1">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${days.includes(d) ? 'on' : ''}" data-v="${d}" style="--mc:var(--blue);padding:6px 13px">${DOW[d]}</button>`).join('')}</div></div>
+      <p class="tiny" style="margin-top:0">재택이나 휴가처럼 다른 날은 '주간 시간표'에서 그 요일만 따로 고치면 돼요.</p>
+      <div class="row"><button class="btn block" data-act="saveCommute" data-who="${who}">저장하기</button>
+      ${work ? `<button class="btn block red" data-act="delCommute" data-who="${who}">지우기</button>` : ''}</div>`);
   }
 
   function openDiary(who) {
@@ -1335,6 +1358,8 @@
     if (d.plansug) return addPlan(d.who, d.plansug);
     if (d.writediary) return openDiary(d.writediary);
     if (d.schedwho) { ui.schedWho = d.schedwho; render(); return; }
+    if (d.daywho) { ui.dayWho = d.daywho; render(); return; }
+    if (d.commute) return openCommute(d.commute);
     if (d.delphoto) { if (confirm(`${M[d.delphoto]?.name || ''} 사진을 뺄까요?`)) { S.del(`photo:${d.delphoto}`, ui.me); const l = document.querySelector(`[data-fam-photo="${d.delphoto}"]`)?.closest('.ph-pick'); if (l) l.firstElementChild.outerHTML = av(d.delphoto, 'l'); el.remove(); } return; }
     if (d.addsched !== undefined) return openSched(d.addsched);
     if (d.editsched) return openSched(null, d.editsched);
@@ -1455,6 +1480,19 @@
         S.put(`sched:${d.id || uid()}`, { who, dow, start, end, kind: picked(root, 'kind')[0] || 'etc', place: $('#f_place').value.trim() }, ui.me);
         closeSheet(); toast('시간표 저장!'); return;
       }
+      case 'saveCommute': {
+        const root = $('#sheetWrap'), who = d.who;
+        const dow = picked(root, 'dow').map(Number); if (!dow.length) return toast('요일을 골라 주세요');
+        const [g1, g2, b1, b2] = ['#f_go1', '#f_go2', '#f_bk1', '#f_bk2'].map(x => $(x).value);
+        if (!g1 || !g2 || !b1 || !b2) return toast('시간을 모두 적어 주세요');
+        if (!(g1 < g2 && g2 < b1 && b1 < b2)) return toast('나감 → 도착 → 퇴근 → 집 도착 순서로 시간이 늘어나야 해요');
+        const place = $('#f_cplace').value.trim() || '회사';
+        S.put(`sched:${who}-commute-go`, { who, dow, start: g1, end: g2, kind: 'move', place: '출근길' }, ui.me);
+        S.put(`sched:${who}-commute-work`, { who, dow, start: g2, end: b1, kind: 'work', place }, ui.me);
+        S.put(`sched:${who}-commute-back`, { who, dow, start: b1, end: b2, kind: 'move', place: '퇴근길' }, ui.me);
+        ui.dayWho = who; closeSheet(); toast('출퇴근 저장!'); return;
+      }
+      case 'delCommute': if (confirm('출퇴근 시간을 지울까요?')) { ['go', 'work', 'back'].forEach(k => S.del(`sched:${d.who}-commute-${k}`, ui.me)); closeSheet(); } return;
       case 'delSched': if (confirm('이 시간표를 지울까요?')) { S.del(`sched:${d.id}`, ui.me); closeSheet(); } return;
       case 'delEv': if (confirm('이 일정을 지울까요?')) { S.del(`ev:${d.id}`, ui.me); closeSheet(); } return;
       case 'saveMenu': S.put(`menu:${d.date}`, { b: $('#f_b').value.trim(), d: $('#f_d').value.trim(), by: ui.me }, ui.me); closeSheet(); toast('메뉴 저장!'); return;
