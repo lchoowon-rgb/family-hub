@@ -1068,3 +1068,5 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .kid-day .day-who .pill { padding: 4px 10px; font-size: 13px; }
 .kd-h { display: flex; align-items: center; gap: 6px; }
 .kd-h .more { margin-left: auto; }
+.commute-stop { background: var(--soft); border-radius: 14px; padding: 10px 12px 2px; margin-bottom: 10px; }
+.commute-stop .row input { min-width: 0; }
