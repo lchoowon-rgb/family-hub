@@ -1169,6 +1169,11 @@
         ${c ? `<button class="btn block ghost" data-act="invite" style="margin-top:8px">📨 가족 초대 링크 복사</button><p class="tiny">이 링크를 가족 단톡방에 보내면, 누르기만 해도 같은 저장소에 연결돼요. 비밀 코드가 들어 있으니 가족끼리만 나눠 주세요.</p>` : ''}
       </div>
       <div class="card" style="margin-bottom:12px">
+        <h2>📥 자료 파일 가져오기</h2>
+        <p class="muted" style="margin:0 0 8px">${c ? '방학 시간표·일정·진도표 파일(.json)을 골라 주세요. 체크 기록은 그대로예요.' : '먼저 아래에서 가족 공용 저장소에 연결해 주세요.'}</p>
+        ${c ? '<input type="file" id="f_import" accept=".json,application/json">' : ''}
+      </div>
+      <div class="card" style="margin-bottom:12px">
         <h2>🎯 하루 목표 XP</h2>
         ${MEMBERS.map(m => `<div class="row" style="align-items:center;margin-bottom:6px"><span style="flex:0 0 80px;font-weight:800">${m.emoji} ${m.name}</span><input type="number" data-goal="${m.id}" value="${S.get(`goal:${m.id}`)?.xp || m.goal}" min="10" step="5"></div>`).join('')}
         <button class="btn block small ghost" data-act="saveGoals">목표 저장</button>
@@ -1315,7 +1320,20 @@
       <button class="btn block cel-go" data-act="closeSheet">좋아요!</button></div>`);
   }
 
+  // 준비해 둔 자료 파일 넣기: 시간표·일정·매일 할 일·진도표 목록만 받고, 체크·XP·보석 기록은 건드리지 않아요
+  function importRows(input) {
+    const file = input.files?.[0]; if (!file) return;
+    file.text().then(txt => {
+      const rows = JSON.parse(txt).filter(r => Array.isArray(r) && /^(cfg:vacation$|sched:|todo:|ev:|book:)/.test(r[0]) && r[1] && typeof r[1] === 'object');
+      if (!rows.length) return toast('넣을 내용이 없는 파일이에요');
+      if (!confirm(`${rows.length}개를 가족 시트에 넣을까요?`)) return;
+      rows.forEach(([k, v]) => S.put(k, v, ui.me));
+      closeSheet(); toast(`${rows.length}개를 넣었어요 🎉`);
+    }).catch(() => toast('파일을 읽지 못했어요'));
+  }
+
   document.addEventListener('change', e => {
+    if (e.target.id === 'f_import') return importRows(e.target);
     const pf = e.target.closest('[data-fam-photo]');
     if (pf && pf.files && pf.files[0]) { setPhoto(pf.dataset.famPhoto, pf.files[0], pf); return; }
     const r = e.target.closest('.prow'); if (!r) return;
