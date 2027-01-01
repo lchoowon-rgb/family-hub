@@ -330,8 +330,7 @@
     if (!ui.viewer || (ui.viewer !== 'all' && !M[ui.viewer])) return renderWhoAmI();
     $('#app').innerHTML = `
       ${topBar()}
-      ${cheerBar()}
-      <main id="main">${{ home: viewHome, cal: viewCalPage, read: viewRead, us: viewUs }[ui.tab]()}</main>
+      <main id="main">${cheerBar()}${{ home: viewHome, cal: viewCalPage, read: viewRead, us: viewUs }[ui.tab]()}</main>
       ${tabBar()}`;
     if (ui.tab === 'home') loadWeekMeals(mondayOf(today()));
     if (ui.tab === 'cal' && ui.calMode === 'menu') loadWeekMeals(ui.week);
@@ -341,10 +340,15 @@
   const cheers = () => S.list('cheer:').map(([k, v]) => ({ id: k.slice(6), ...v })).filter(c => c.date >= addDays(today(), -2)).sort((a, b) => b.id - a.id);
   function cheerBar() {
     const list = cheers();
-    const line = list.length ? list.map(c => `<span>${M[c.from]?.emoji || '💛'} <b>${esc(M[c.from]?.name || '가족')}</b> ${esc(c.text)}</span>`).join('') : '<span>💛 오늘의 응원 한마디를 남겨 주세요</span>';
-    const sec = Math.max(12, Math.round(list.reduce((n, c) => n + c.text.length + 8, 20) / 4));
+    // 메시지가 없을 때도 기본 응원이 계속 흘러요
+    const items = list.length ? list.map(c => ({ who: `${M[c.from]?.emoji || '💛'} ${M[c.from]?.name || '가족'}`, text: c.text }))
+      : ['오늘도 화이팅! 💪', '우리 가족 최고 ❤️', '천천히 해도 괜찮아 🌱', '응원 한마디를 남겨 주세요 💌'].map(text => ({ who: '💛', text }));
+    // 화면보다 길어질 때까지 반복한 뒤 두 벌을 이어 붙여 빈틈 없이 돌려요
+    const len = items.reduce((n, c) => n + c.text.length + c.who.length + 4, 0), times = Math.max(1, Math.ceil(120 / len));
+    const half = Array(times).fill(items).flat().map(c => `<span><b>${esc(c.who)}</b>${esc(c.text)}</span>`).join('');
+    const sec = Math.round(len * times / 4);
     // 화면을 다시 그려도 글자가 처음으로 튀지 않게 시각에 맞춰 위치를 잡아요
-    return `<div class="cheer" data-act="cheer"><div class="cheer-win"><div class="cheer-run" style="animation-duration:${sec}s;animation-delay:-${(Date.now() / 1000 % sec).toFixed(2)}s">${line}</div></div><button class="cheer-btn" data-act="cheer">💌 응원 보내기</button></div>`;
+    return `<div class="cheer" data-act="cheer"><div class="cheer-win"><div class="cheer-run" style="animation-duration:${sec}s;animation-delay:-${(Date.now() / 1000 % sec).toFixed(2)}s"><div>${half}</div><div aria-hidden="true">${half}</div></div></div><button class="cheer-btn" data-act="cheer">💌 응원 보내기</button></div>`;
   }
   function openCheer() {
     const me = ui.viewer !== 'all' ? ui.viewer : '';
