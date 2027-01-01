@@ -28,7 +28,7 @@ window.TRACK = (() => {
     return s;
   };
   function building(kind, look, night) {
-    const c = (KINDS[kind] || KINDS.etc).color, win = night ? '#ffe08a' : '#c5ebff';
+    const c = look === 'math' ? '#ff922b' : (KINDS[kind] || KINDS.etc).color, win = night ? '#ffe08a' : '#c5ebff';
     if (look === 'twin') { // 높이가 다른 유리 건물 두 동 + 연결 다리 + 옥상 정원
       const glass = night ? '#3d5a8a' : '#7fb8ec', glass2 = night ? '#4a6c9e' : '#a5d2f7';
       const grid = (x, y, w, h) => { let g = ''; for (let i = x + 8; i < x + w; i += 10) g += `<line x1="${i}" y1="${y + 6}" x2="${i}" y2="${y + h - 4}" stroke="#fff" stroke-width="1.2" opacity=".5"/>`; for (let j = y + 10; j < y + h; j += 9) g += `<line x1="${x + 4}" y1="${j}" x2="${x + w - 4}" y2="${j}" stroke="#fff" stroke-width="1" opacity=".35"/>`; return g; };
@@ -66,7 +66,7 @@ window.TRACK = (() => {
     const wall = home ? '#fff1e0' : '#fffaf0';
     const deco = home
       ? `<path d="M48 52c-3-4-9-1-6 4l6 5 6-5c3-5-3-8-6-4z" fill="#ff8fab"/><rect x="78" y="74" width="8" height="18" rx="2" fill="#c08457" ${ln(2)}/><rect x="74" y="66" width="16" height="10" rx="3" fill="#ff8787" ${ln(2)}/>`
-      : `<circle cx="48" cy="52" r="8" fill="#fff" ${ln(2.5)}/><text x="48" y="56" font-size="10" text-anchor="middle">${(KINDS[kind] || KINDS.etc).emoji}</text>`;
+      : `<circle cx="48" cy="52" r="8" fill="#fff" ${ln(2.5)}/><text x="48" y="56" font-size="10" text-anchor="middle">${look === 'math' ? '➗' : (KINDS[kind] || KINDS.etc).emoji}</text>`;
     return `<svg viewBox="0 0 96 100" class="bsvg">
       ${home ? `<rect x="62" y="10" width="11" height="20" rx="3" fill="#c98b6b" ${ln(2.5)}/>` : ''}
       <rect x="14" y="44" width="68" height="52" rx="12" fill="${wall}" ${ln()}/>
@@ -116,7 +116,12 @@ window.TRACK = (() => {
   // rows: [{id,name,color,prev,cur,next}] / places: [{name, look, kind}] 늘 보이는 건물
   function town(rows, nowMin, places = []) {
     const tt = tint(nowMin), night = tt.cls === 'night';
-    const lookOf = name => places.find(p => p.name === name)?.look;
+    // 수학 수업(수학·수학학원·수학 특강…)은 모두 수학공부방 건물로 가요
+    const MATH = '수학공부방';
+    const fix = b => b && /^수학/.test(b.place || '') ? { ...b, place: MATH } : b;
+    rows = rows.map(r => ({ ...r, prev: fix(r.prev), cur: fix(r.cur), next: fix(r.next) }));
+    if (places.length) places = [...places, { name: MATH, kind: 'academy' }];
+    const lookOf = name => name === MATH ? 'math' : places.find(p => p.name === name)?.look;
     const keyOf = b => !b || b.kind === 'home' ? 'home' : `${b.kind}:${b.place || ''}`;
     const spots = [{ key: 'home', kind: 'home', label: '우리집', pos: HOME }];
     const near = NEAR.slice(), far = FAR.slice();
@@ -146,7 +151,7 @@ window.TRACK = (() => {
     const deco = [[24, 14, .8], [50, 12, .9], [76, 14, .8], [5, 97, .9], [96, 97, .9], [37, 92, .7], [63, 92, .7]]
       .map(([x, y, s]) => `<div class="m-tree" style="left:${x}%;top:${y}%;--s:${s}">${tree(0, 1, night)}</div>`).join('')
       + [[30, 56], [70, 70], [12, 74], [88, 26], [42, 92], [58, 34], [26, 26], [74, 92]].map(([x, y], i) => `<i class="flw" style="left:${x}%;top:${y}%;--fc:${['#ff8fab', '#ffd43b', '#ffffff', '#b197fc'][i % 4]}"></i>`).join('');
-    const blds = spots.map(sp => `<div class="m-bld ${sp.look ? 'big' : ''} ${sp.kind}" style="left:${sp.pos[0]}%;top:${sp.pos[1]}%">
+    const blds = spots.map(sp => `<div class="m-bld ${sp.look && sp.look !== 'math' ? 'big' : ''} ${sp.kind}" style="left:${sp.pos[0]}%;top:${sp.pos[1]}%">
         ${building(sp.kind, sp.look, night)}<div class="plank"><span>${sp.label}</span></div></div>`).join('');
 
     // 사람: 건물 앞에 나란히, 이동 중이면 길 위에
