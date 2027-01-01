@@ -92,7 +92,8 @@
 
   // ───────── 방학 문제집 진도표 ─────────
   // book:{id} = { who, title, pace, order, chapters: [[장 이름, [칸 이름…]]] } · 한 칸을 하면 bk:{id}:{장번호}:{칸} = { date }
-  const booksOf = who => inVac(who, today()) ? S.list('book:').map(([k, v]) => ({ id: k.slice(5), ...v })).filter(b => b.who === who).sort((a, b) => (a.order || 0) - (b.order || 0)) : [];
+  // 방학에 시작한 문제집은 개학 뒤에도 계속 보여요
+  const booksOf = who => S.list('book:').map(([k, v]) => ({ id: k.slice(5), ...v })).filter(b => b.who === who).sort((a, b) => (a.order || 0) - (b.order || 0));
   const unitsOf = b => b.chapters.flatMap((c, ci) => c[1].map(u => ({ ci, u, plan: b.plan?.[`${ci}:${u}`], done: S.get(`bk:${b.id}:${ci}:${u}`) })));
   // 공부한 날 수: 문제집 칸을 하나라도 한 날
   const studyDays = who => new Set(booksOf(who).flatMap(b => S.list(`bk:${b.id}:`).map(([, v]) => v.date)));
