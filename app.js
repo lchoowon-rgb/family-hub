@@ -1324,10 +1324,10 @@
   function importRows(input) {
     const file = input.files?.[0]; if (!file) return;
     file.text().then(txt => {
-      const rows = JSON.parse(txt).filter(r => Array.isArray(r) && /^(cfg:vacation$|sched:|todo:|ev:|book:)/.test(r[0]) && r[1] && typeof r[1] === 'object');
+      const rows = JSON.parse(txt).filter(r => Array.isArray(r) && /^(cfg:vacation$|sched:|todo:|ev:|book:)/.test(r[0]) && typeof r[1] === 'object' && (r[1] || r[0].startsWith('ev:')));
       if (!rows.length) return toast('넣을 내용이 없는 파일이에요');
       if (!confirm(`${rows.length}개를 가족 시트에 넣을까요?`)) return;
-      rows.forEach(([k, v]) => S.put(k, v, ui.me));
+      rows.forEach(([k, v]) => v ? S.put(k, v, ui.me) : S.get(k) && S.del(k, ui.me)); // 값이 null 인 일정은 지워요
       closeSheet(); toast(`${rows.length}개를 넣었어요 🎉`);
     }).catch(() => toast('파일을 읽지 못했어요'));
   }
