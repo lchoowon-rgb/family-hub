@@ -836,13 +836,17 @@
     if (vac && inVac(vac.who, today()) && addDays(base, 3) < vac.from) base = addDays(base, 7);
     const mon = addDays(base, (ui.schedWeek || 0) * 7);
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(mon, i));
-    const all = schedAll().filter(b => f === 'all' || b.who === f);
-    return `${vac && (f === 'all' || f === vac.who) ? vacTable(days) : ''}<div class="card">
+    const table = vac && (f === 'all' || f === vac.who) ? vacTable(days) : '';
+    // 방학 표가 보일 때는 아래 주간 시간표에서 그 아이를 빼서 두 번 보이지 않게 해요
+    const all = schedAll().filter(b => (f === 'all' || b.who === f) && !(table && b.vac && b.who === vac.who));
+    const only = table && f === vac.who;
+    return `${table}<div class="card">
       <h2>🏃 주간 시간표 <span class="tiny" style="font-weight:600">학교·학원·출퇴근처럼 매주 되풀이되는 일정</span></h2>
       <div class="datebar"><button class="nav sm" data-schedweek="-1">‹</button><b>${fmtMD(days[0])} ~ ${fmtMD(days[6])}</b><button class="nav sm" data-schedweek="1">›</button>${ui.schedWeek ? '<button class="pill" data-schedweek="0">처음으로</button>' : ''}</div>
       <div class="pills" style="margin-bottom:12px"><button class="pill ${f === 'all' ? 'on' : ''}" data-schedwho="all">전체</button>
         ${MEMBERS.map(m => `<button class="pill ${f === m.id ? 'on' : ''}" data-schedwho="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>
-      <div class="week-grid">${days.map(d => {
+      ${table ? `<p class="tiny">${esc(M[vac.who].name)} 수업은 위의 방학 시간표에 있어요.</p>` : ''}
+      <div class="week-grid" ${only ? 'hidden' : ''}>${days.map(d => {
         const dw = parse(d).getDay();
         const l = all.filter(b => onDate(b, d)).sort((a, b) => a.start.localeCompare(b.start) || a.who.localeCompare(b.who));
         return `<div class="wcol ${d === today() ? 'today' : ''}"><div class="wh ${dw === 0 ? 'sun' : dw === 6 ? 'sat' : ''}">${DOW[dw]} <small>${fmtMD(d)}</small></div>

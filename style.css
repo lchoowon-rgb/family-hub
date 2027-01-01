@@ -1153,3 +1153,4 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .nextday span { display: flex; gap: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.9; }
 .nextday i { font-style: normal; width: 76px; flex: none; color: var(--sub); }
 .shelf small.wait { color: #e8590c; font-weight: 800; }
+.week-grid[hidden] { display: none; }
