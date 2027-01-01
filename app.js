@@ -330,10 +330,31 @@
     if (!ui.viewer || (ui.viewer !== 'all' && !M[ui.viewer])) return renderWhoAmI();
     $('#app').innerHTML = `
       ${topBar()}
+      ${cheerBar()}
       <main id="main">${{ home: viewHome, cal: viewCalPage, read: viewRead, us: viewUs }[ui.tab]()}</main>
       ${tabBar()}`;
     if (ui.tab === 'home') loadWeekMeals(mondayOf(today()));
     if (ui.tab === 'cal' && ui.calMode === 'menu') loadWeekMeals(ui.week);
+  }
+
+  // 응원 전광판: 최근 3일 메시지가 옆으로 흘러가요
+  const cheers = () => S.list('cheer:').map(([k, v]) => ({ id: k.slice(6), ...v })).filter(c => c.date >= addDays(today(), -2)).sort((a, b) => b.id - a.id);
+  function cheerBar() {
+    const list = cheers();
+    const line = list.length ? list.map(c => `<span>${M[c.from]?.emoji || '💛'} <b>${esc(M[c.from]?.name || '가족')}</b> ${esc(c.text)}</span>`).join('') : '<span>💛 오늘의 응원 한마디를 남겨 주세요</span>';
+    const sec = Math.max(12, Math.round(list.reduce((n, c) => n + c.text.length + 8, 20) / 4));
+    // 화면을 다시 그려도 글자가 처음으로 튀지 않게 시각에 맞춰 위치를 잡아요
+    return `<div class="cheer" data-act="cheer"><div class="cheer-win"><div class="cheer-run" style="animation-duration:${sec}s;animation-delay:-${(Date.now() / 1000 % sec).toFixed(2)}s">${line}</div></div><button class="cheer-btn" data-act="cheer">💌 응원 보내기</button></div>`;
+  }
+  function openCheer() {
+    const me = ui.viewer !== 'all' ? ui.viewer : '';
+    const list = cheers();
+    sheet(`<h3>💌 응원 보내기</h3>
+      ${me ? '' : `<div class="field"><label>누가 보내요?</label>${whoPick('from', ['mom'], false)}</div>`}
+      <div class="field"><label>응원 한마디 (60자까지)</label><input type="text" id="f_cheer" maxlength="60" placeholder="예) 오늘도 힘내! 사랑해"></div>
+      <div class="pills">${['오늘도 화이팅! 💪', '사랑해 ❤️', '잘하고 있어 👍', '고마워 😊'].map(t => `<button class="pill" data-cheerq="${t}">${t}</button>`).join('')}</div>
+      <button class="btn block" data-act="sendCheer">전광판에 올리기</button>
+      ${list.map(c => `<div class="cheer-item"><span>${esc(M[c.from]?.name || '가족')} · ${esc(c.text)}<small>${fmtMD(c.date)}</small></span><button class="linkish" data-delcheer="${c.id}">지우기</button></div>`).join('')}`);
   }
 
   function topBar() {
@@ -1532,6 +1553,8 @@
     if (d.openchest) return openChest(d.who, +d.openchest, el);
     if (d.plansug) return addPlan(d.who, d.plansug);
     if (d.writediary) return openDiary(d.writediary);
+    if (d.cheerq) { $('#f_cheer').value = d.cheerq; return; }
+    if (d.delcheer) { S.del(`cheer:${d.delcheer}`, ui.me); render(); return openCheer(); }
     if (d.bkunit) return checkBook(d.bkunit);
     if (d.bookopen) { ui.bookOpen = ui.bookOpen === d.bookopen ? null : d.bookopen; render(); return; }
     if (d.mymode) { ui.myMode = d.mymode; render(); return; }
@@ -1636,6 +1659,12 @@
         const mood = $('#moodPick button.on')?.dataset.pickmood || '';
         const first = !cur.text && text; S.put(k, { ...cur, text, mood, at: Date.now() }, ui.me);
         closeSheet(); if (first) confetti(30); toast(`${M[who].name}의 한 줄 저장! ✏️`); return;
+      }
+      case 'cheer': return openCheer();
+      case 'sendCheer': {
+        const text = $('#f_cheer').value.trim(), from = ui.viewer !== 'all' ? ui.viewer : picked($('#sheetWrap'), 'from')[0];
+        if (!text) return toast('응원 한마디를 적어 주세요');
+        S.put(`cheer:${Date.now()}`, { text, from, date: today() }, ui.me); closeSheet(); toast('전광판에 올렸어요 💛'); render(); return;
       }
       case 'saveTodo': {
         const root = $('#sheetWrap'); const text = $('#f_text').value.trim(); if (!text) return $('#f_text').focus();

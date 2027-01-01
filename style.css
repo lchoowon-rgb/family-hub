@@ -1152,3 +1152,14 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .nextday b { display: block; margin-bottom: 6px; font-size: 14px; }
 .nextday span { display: flex; gap: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.9; }
 .nextday i { font-style: normal; width: 76px; flex: none; color: var(--sub); }
+/* 응원 전광판 */
+.cheer { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 8px 8px 0; border-radius: 16px; background: #1f2233; color: #fff; cursor: pointer; overflow: hidden; }
+.cheer-win { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.cheer-run { display: inline-block; padding-left: 100%; animation: cheer linear infinite; font-size: 16px; font-weight: 700; }
+.cheer-run span { margin-right: 48px; } .cheer-run b { color: #f6ff3b; margin-right: 4px; }
+@keyframes cheer { to { transform: translateX(-100%); } }
+.cheer-btn { flex: none; background: #f6ff3b; color: #1f2233; font-weight: 800; border-radius: 12px; padding: 8px 12px; }
+.cheer-item { display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 14px; }
+.cheer-item small { color: var(--sub); margin-left: 6px; }
+@media (prefers-reduced-motion: reduce) { .cheer-run { animation: none; padding-left: 12px; } }
+.cheer { margin: 0 16px 12px; }
