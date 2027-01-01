@@ -1103,3 +1103,4 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .book-units button small { display: block; font-size: 10.5px; font-weight: 700; }
 .book-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .book-links a { text-decoration: none; color: inherit; }
+.book-chs[hidden] { display: none; }
