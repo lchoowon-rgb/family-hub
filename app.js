@@ -109,11 +109,12 @@
       const ch = b.chapters[open];
       return `<div class="book"><div class="book-h"><b>${esc(b.title)}</b><span>${n}/${total}칸 · ${Math.floor(n / total * 100)}%</span></div>
         <div class="book-bar"><i style="width:${n / total * 100}%"></i></div>
-        <div class="tiny">오늘 <b>${todayN}칸</b> 했어요${b.pace ? ` · 목표 ${esc(b.pace)}` : ''}${n < total ? ` · 방학 안에 끝내려면 하루 ${Math.ceil((total - n) / left)}칸` : ' · 다 끝냈어요 🎉'}</div>
+        ${b.after && !n ? `<div class="tiny">⏭ ${esc(b.after)}</div>` : ''}
+        <div class="tiny">오늘 <b>${todayN}칸</b> 했어요${b.pace ? ` · 목표 ${esc(b.pace)}` : ''}${b.after && !n ? '' : n < total ? ` · 방학 안에 끝내려면 하루 ${Math.ceil((total - n) / left)}칸` : ' · 다 끝냈어요 🎉'}</div>
         ${b.links?.length ? `<div class="book-links">${b.links.filter(l => /^https:\/\//.test(l[1])).map(l => `<a class="pill" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}</div>` : ''}
         <div class="book-chs" ${b.chapters.length < 2 ? 'hidden' : ''}>${b.chapters.map((c, ci) => `<button class="${ci === open ? 'on' : ''} ${counts[ci] === c[1].length ? 'full' : ''}" data-bookch="${b.id}" data-ci="${ci}">${ci + 1}${counts[ci] === c[1].length ? ' ✓' : ''}</button>`).join('')}</div>
         ${ch ? `<div class="book-name">${b.chapters.length > 1 ? `${open + 1}. ` : ''}${esc(ch[0])} <small>${counts[open]}/${ch[1].length}</small></div>
-        <div class="book-units">${ch[1].map(u => { const d = done(open, u); return `<button class="${d ? 'on' : ''}" data-bkunit="${b.id}:${open}:${esc(u)}">${esc(u)}${d ? `<small>${fmtMD(d.date)}</small>` : ''}</button>`; }).join('')}</div>` : ''}</div>`;
+        <div class="book-units ${ch[1].some(u => u.length > 12) ? 'wide' : ''}">${ch[1].map(u => { const d = done(open, u); return `<button class="${d ? 'on' : ''}" data-bkunit="${b.id}:${open}:${esc(u)}">${esc(u)}${d ? `<small>${fmtMD(d.date)}</small>` : ''}</button>`; }).join('')}</div>` : ''}</div>`;
     }).join('')}</div>`;
   }
 
