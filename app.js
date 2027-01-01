@@ -841,9 +841,13 @@
     // 방학 표가 보일 때는 아래 주간 시간표에서 그 아이를 빼서 두 번 보이지 않게 해요
     const all = schedAll().filter(b => (f === 'all' || b.who === f) && !(table && b.vac && b.who === vac.who));
     const only = table && f === vac.who;
+    const nav = `<div class="datebar"><button class="nav sm" data-schedweek="-1">‹</button><b>${fmtMD(days[0])} ~ ${fmtMD(days[6])}</b><button class="nav sm" data-schedweek="1">›</button>${ui.schedWeek ? '<button class="pill" data-schedweek="0">처음으로</button>' : ''}</div>`;
+    // 방학 동안은 주간 시간표를 접어 두고, 주 넘기기만 남겨요
+    if (table && !ui.showWeek) return `${table}<div class="card">${nav}<button class="linkish" data-showweek="1">가족 주간 시간표 열기 (출퇴근 넣기)</button></div>`;
     return `${table}<div class="card">
       <h2>🏃 주간 시간표 <span class="tiny" style="font-weight:600">학교·학원·출퇴근처럼 매주 되풀이되는 일정</span></h2>
-      <div class="datebar"><button class="nav sm" data-schedweek="-1">‹</button><b>${fmtMD(days[0])} ~ ${fmtMD(days[6])}</b><button class="nav sm" data-schedweek="1">›</button>${ui.schedWeek ? '<button class="pill" data-schedweek="0">처음으로</button>' : ''}</div>
+      ${nav}
+      ${table ? '<button class="linkish" data-showweek="0">접기</button>' : ''}
       <div class="pills" style="margin-bottom:12px"><button class="pill ${f === 'all' ? 'on' : ''}" data-schedwho="all">전체</button>
         ${MEMBERS.map(m => `<button class="pill ${f === m.id ? 'on' : ''}" data-schedwho="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>
       ${table ? `<p class="tiny">${esc(M[vac.who].name)} 수업은 위의 방학 시간표에 있어요.</p>` : ''}
@@ -1537,6 +1541,7 @@
     if (d.openchest) return openChest(d.who, +d.openchest, el);
     if (d.plansug) return addPlan(d.who, d.plansug);
     if (d.writediary) return openDiary(d.writediary);
+    if (d.showweek !== undefined) { ui.showWeek = d.showweek === '1'; ui.schedWho = 'all'; render(); return; }
     if (d.bkunit) return checkBook(d.bkunit);
     if (d.bookopen) { ui.bookOpen = ui.bookOpen === d.bookopen ? null : d.bookopen; render(); return; }
     if (d.mymode) { ui.myMode = d.mymode; render(); return; }
