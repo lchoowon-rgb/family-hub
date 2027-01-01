@@ -1114,3 +1114,11 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .book-name { font-weight: 800; margin: 10px 0 6px; }
 .book-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .book-links a { text-decoration: none; color: inherit; }
+
+/* 방학 기본 시간표 */
+.vac-table tbody th { white-space: nowrap; text-align: left; font-size: 12.5px; }
+.vac-table .vcell.cont { opacity: .6; }
+.vac-table .vcell.cont b { font-size: 12.5px; }
+.vac-diff { margin-top: 12px; padding: 12px; border-radius: 14px; background: #fff4e6; font-size: 14px; line-height: 1.8; text-align: left; }
+.vac-diff span { display: inline-block; min-width: 70px; font-weight: 800; }
+.vac-table thead th:first-child, .vac-table tbody th { width: 92px; min-width: 92px; padding-left: 6px; }

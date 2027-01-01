@@ -761,26 +761,50 @@
     </div>${ui.calMode === 'menu' ? viewMenu() : ui.calMode === 'sched' ? viewSched() : viewCal()}`;
   }
 
-  // 방학 시간표: 요일 × 시작 시간 표. 수업 없는 칸은 비워 둬요
+  // 방학 기본 시간표: 시간대 × 요일. 긴 수업은 아래 칸까지 이어서 보여 줘요
+  const BANDS = [[9, 10, '오전 9~10시'], [10, 12, '오전 10~12시'], [12, 15, '오후 12~3시'], [15, 16, '오후 3~4시'], [16, 17, '오후 4~5시'], [17, 18, '오후 5~6시'], [18, 19, '오후 6~7시'], [19, 20, '오후 7~8시'], [20, 21, '오후 8~9시'], [21, 24, '오후 9~10시']];
+  const h12 = t => { const [h, m] = t.split(':').map(Number); return `${(h + 11) % 12 + 1}:${String(m).padStart(2, '0')}`; };
+  const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  // 이 수업이 매주 있는 요일: 요일 지정이 있으면 그대로, 날짜만 있으면 3번 넘게 나오는 요일
+  const baseDows = b => b.dates ? [0, 1, 2, 3, 4, 5, 6].filter(w => b.dates.filter(d => parse(d).getDay() === w).length >= 3) : b.dow || [];
   function vacTable(days) {
     const v = S.get('cfg:vacation');
-    if (!v || !days.some(d => inVac(v.who, d))) return '';
-    const lists = days.map(d => schedFor(v.who, d));
-    const times = [...new Set(lists.flat().map(b => b.start))].sort();
-    return `<div class="card vac-card"><h2>🎒 ${esc(M[v.who].name)} 방학 시간표</h2>
-      <div class="vac-scroll"><table class="vac-table"><thead><tr><th></th>${days.map(d => `<th class="${d === today() ? 'today' : ''}">${DOW[parse(d).getDay()]}<small>${fmtMD(d)}</small></th>`).join('')}</tr></thead>
-      <tbody>${times.map(tm => `<tr><th>${tm}</th>${lists.map(l => `<td>${l.filter(b => b.start === tm).map(b => `<button class="vcell" style="--kc:${bColor(b)}" data-editsched="${b.id}"><b>${esc(b.place || kindOf(b).label)}</b><small>${esc(span(b))}</small></button>`).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    if (!v || !inVac(v.who, days[3])) return ''; // 방학 전 날짜가 대부분인 주에는 안 보여요
+    const vb = schedAll().filter(b => b.vac && b.who === v.who).sort((a, b) => a.start.localeCompare(b.start));
+    if (!vb.length) return '';
+    const wd = [1, 2, 3, 4, 5, 6, 0];
+    const cell = (w, [from, to]) => vb.filter(b => baseDows(b).includes(w)).map(b => {
+      const s = mins(b.start), e = b.noEnd ? s : mins(b.end), starts = s >= from * 60 && s < to * 60 || from === 9 && s < 540;
+      if (!starts && !(s < from * 60 && e - from * 60 >= 30)) return '';
+      const last = !starts && e <= to * 60;
+      const text = starts ? `<b>${esc(b.place || kindOf(b).label)}</b><small>${b.noEnd ? `${h12(b.start)} 시작` : `${h12(b.start)}~${h12(b.end)}`}</small>` : `<b>${last ? `~${h12(b.end)}` : esc(b.place || kindOf(b).label)}</b>`;
+      return `<button class="vcell ${starts ? '' : 'cont'}" style="--kc:${bColor(b)}" data-editsched="${b.id}">${text}</button>`;
+    }).join('');
+    // 이번에 보는 주가 기본 시간표와 다른 점
+    const diff = days.filter(d => inVac(v.who, d)).map(d => {
+      const w = parse(d).getDay(), base = vb.filter(b => baseDows(b).includes(w)), now = schedFor(v.who, d).filter(b => b.vac);
+      if (v.off?.includes(d)) return [d, ['쉬는 날']];
+      const nm = b => b.place || kindOf(b).label;
+      return [d, [...base.filter(b => !now.some(x => x.id === b.id)).map(b => `${nm(b)} 없음`), ...now.filter(b => !base.some(x => x.id === b.id)).map(b => `➕ ${h12(b.start)} ${nm(b)}`)]];
+    }).filter(x => x[1].length);
+    return `<div class="card vac-card"><h2>🎒 ${esc(M[v.who].name)} ${+v.from.slice(5, 7)}~${+v.to.slice(5, 7)}월 기본 시간표</h2>
+      <div class="vac-scroll"><table class="vac-table"><thead><tr><th>시간</th>${wd.map(w => `<th>${DOW[w]}</th>`).join('')}</tr></thead>
+      <tbody>${BANDS.map(band => `<tr><th>${band[2]}</th>${wd.map(w => `<td>${cell(w, band)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${diff.length ? `<div class="vac-diff"><b>📌 ${fmtMD(days[0])}~${fmtMD(days[6])}은 여기가 달라요</b>${diff.map(([d, l]) => `<div><span>${DOW[parse(d).getDay()]} ${fmtMD(d)}</span>${l.map(esc).join(' · ')}</div>`).join('')}</div>` : ''}
     </div>`;
   }
   function viewSched() {
     const f = ui.schedWho || 'all';
-    const mon = addDays(mondayOf(today()), (ui.schedWeek || 0) * 7);
+    const vac = S.get('cfg:vacation');
+    // 방학이 주 후반에 시작한 첫 주에는 다음 주(온전한 방학 주)부터 보여 줘요
+    let base = mondayOf(today());
+    if (vac && inVac(vac.who, today()) && addDays(base, 3) < vac.from) base = addDays(base, 7);
+    const mon = addDays(base, (ui.schedWeek || 0) * 7);
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(mon, i));
     const all = schedAll().filter(b => f === 'all' || b.who === f);
-    const vac = S.get('cfg:vacation');
     return `${vac && (f === 'all' || f === vac.who) ? vacTable(days) : ''}<div class="card">
       <h2>🏃 주간 시간표 <span class="tiny" style="font-weight:600">학교·학원·출퇴근처럼 매주 되풀이되는 일정</span></h2>
-      <div class="datebar"><button class="nav sm" data-schedweek="-1">‹</button><b>${fmtMD(days[0])} ~ ${fmtMD(days[6])}</b><button class="nav sm" data-schedweek="1">›</button>${ui.schedWeek ? '<button class="pill" data-schedweek="0">이번 주</button>' : ''}</div>
+      <div class="datebar"><button class="nav sm" data-schedweek="-1">‹</button><b>${fmtMD(days[0])} ~ ${fmtMD(days[6])}</b><button class="nav sm" data-schedweek="1">›</button>${ui.schedWeek ? '<button class="pill" data-schedweek="0">처음으로</button>' : ''}</div>
       <div class="pills" style="margin-bottom:12px"><button class="pill ${f === 'all' ? 'on' : ''}" data-schedwho="all">전체</button>
         ${MEMBERS.map(m => `<button class="pill ${f === m.id ? 'on' : ''}" data-schedwho="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>
       <div class="week-grid">${days.map(d => {
