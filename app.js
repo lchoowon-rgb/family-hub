@@ -122,7 +122,7 @@
     const openId = books.some(b => b.id === ui.bookOpen) ? ui.bookOpen : null;
     const shelf = books.map(b => {
       const us = unitsOf(b), d = us.filter(x => x.done).length, pct = Math.floor(d / us.length * 100);
-      return `<button class="shelf ${openId === b.id ? 'on' : ''}" data-bookopen="${b.id}" style="--bc:${b.color || '#8b5cf6'};--p:${d / us.length * 100}%"><span class="ring"><span>${b.icon || '📘'}</span></span><b>${esc(b.short || b.title)}</b><small>${pct}% · ${d}/${us.length}</small></button>`;
+      return `<button class="shelf ${openId === b.id ? 'on' : ''}" data-bookopen="${b.id}" style="--bc:${b.color || '#8b5cf6'};--p:${d / us.length * 100}%"><span class="ring"><span>${b.icon || '📘'}</span></span><b>${esc(b.short || b.title)}</b><small>${pct}% · ${d}/${us.length}</small>${b.wait && !d ? `<small class="wait">⏭ ${esc(b.wait)}</small>` : ''}</button>`;
     }).join('');
     const ob = books.find(b => b.id === openId);
     let detail = '';

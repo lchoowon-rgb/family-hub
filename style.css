@@ -1172,3 +1172,4 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .led-cheek { animation: cheek 1.4s ease-in-out infinite; }
 @keyframes cheek { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .led-cheek { animation: none; } }
+.shelf small.wait { color: #e8590c; font-weight: 800; }
