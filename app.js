@@ -338,10 +338,10 @@
 
   // 응원 전광판: 최근 3일 메시지가 옆으로 흘러가요
   const cheers = () => S.list('cheer:').map(([k, v]) => ({ id: k.slice(6), ...v })).filter(c => c.date >= addDays(today(), -2)).sort((a, b) => b.id - a.id);
-  // 응원 친구 은우: 마을 지도의 은우 캐릭터를 크게, 볼은 더 빨갛게
-  const buddy = () => TRACK.villager('kid2', '#f59f3a')
-    .replace('viewBox="0 0 56 66"', 'viewBox="2 4 52 62" aria-hidden="true"')
-    .replace(/rx="3" ry="2" fill="#ff9aa2" opacity="\.7"/g, 'rx="5" ry="3.6" fill="#ff4d5e" opacity=".85"');
+  // 응원 친구 은우: 얼굴만 LED 점으로 (h 머리, s 살, e 눈, r 볼, m 입, . 꺼진 점)
+  const FACE = ['......hhhhhh......', '....hhhhhhhhhh....', '...hhhhhhhhhhhh...', '..hhhhhhhhhhhhhh..', '..hhhhhhhhhhhhhh..', '..hhsssssssssshh..', '..hssssssssssssh..', '.sssseesssseessss.', '.sssseesssseessss.', '..ssssssssssssss..', '..srrrssssssrrrs..', '..srrrsmssmsrrrs..', '..sssssmmmmsssss..', '...ssssssssssss...', '.....ssssssss.....'];
+  const LED = { h: '#b4652a', s: '#ffd9a8', e: '#2a1a10', r: '#ff1f3d', m: '#e8401f', '.': '#221c10' };
+  const buddy = () => `<svg viewBox="0 0 18 15" role="img" aria-label="은우">${FACE.map((row, y) => [...row].map((c, x) => `<circle cx="${x + .5}" cy="${y + .5}" r=".44" fill="${LED[c]}"${c === 'r' ? ' class="led-cheek"' : ''}/>`).join('')).join('')}</svg>`;
   // 지금 상황에 맞춰 은우가 말을 걸어요
   function buddyLines() {
     const who = ui.viewer !== 'all' ? ui.viewer : '';

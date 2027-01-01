@@ -178,5 +178,5 @@ window.TRACK = (() => {
     return `<div class="tmap ${tt.cls}">${bg}${deco}${blds}${people}<div class="m-tint"></div>${body}</div>`;
   }
 
-  return { KINDS, town, toMin, villager };
+  return { KINDS, town, toMin };
 })();
