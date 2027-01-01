@@ -338,33 +338,31 @@
 
   // 응원 전광판: 최근 3일 메시지가 옆으로 흘러가요
   const cheers = () => S.list('cheer:').map(([k, v]) => ({ id: k.slice(6), ...v })).filter(c => c.date >= addDays(today(), -2)).sort((a, b) => b.id - a.id);
-  // 우리 집 응원 친구 '반짝이' (직접 그린 별 캐릭터)
-  const BUDDY = `<svg viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M32 3 C35 3 37 6 40 14 L43 20 L52 21 C61 22 63 28 56 34 L49 40 L51 50 C53 60 47 63 39 58 L32 54 L25 58 C17 63 11 60 13 50 L15 40 L8 34 C1 28 3 22 12 21 L21 20 L24 14 C27 6 29 3 32 3 Z" fill="#ffd43b" stroke="#7a5c45" stroke-width="3" stroke-linejoin="round"/>
-    <ellipse cx="24" cy="31" rx="4" ry="5.5" fill="#3b2a1e"/><ellipse cx="40" cy="31" rx="4" ry="5.5" fill="#3b2a1e"/><circle cx="25.5" cy="29" r="1.6" fill="#fff"/><circle cx="41.5" cy="29" r="1.6" fill="#fff"/>
-    <ellipse cx="17" cy="39" rx="4" ry="2.6" fill="#ff8fab"/><ellipse cx="47" cy="39" rx="4" ry="2.6" fill="#ff8fab"/>
-    <path d="M26 40 Q32 49 38 40 Z" fill="#e8590c" stroke="#7a5c45" stroke-width="2" stroke-linejoin="round"/></svg>`;
-  // 지금 상황에 맞춰 반짝이가 말을 걸어요
+  // 응원 친구 은우: 마을 지도의 은우 캐릭터를 크게, 볼은 더 빨갛게
+  const buddy = () => TRACK.villager('kid2', '#f59f3a')
+    .replace('viewBox="0 0 56 66"', 'viewBox="2 4 52 62" aria-hidden="true"')
+    .replace(/rx="3" ry="2" fill="#ff9aa2" opacity="\.7"/g, 'rx="5" ry="3.6" fill="#ff4d5e" opacity=".85"');
+  // 지금 상황에 맞춰 은우가 말을 걸어요
   function buddyLines() {
     const who = ui.viewer !== 'all' ? ui.viewer : '';
-    if (!who) return ['우리 가족 안녕! 나 반짝이야 ✨', '오늘도 서로 한마디씩 응원해요 💛'];
-    const name = M[who].name, code = name.charCodeAt(name.length - 1) - 0xac00;
-    const call = who.startsWith('kid') ? `${name}${code >= 0 && code % 28 ? '아' : '야'}` : name;
+    if (!who) return ['우리 가족 안녕! 나 은우야 🧡', '오늘도 서로 응원해 주기!'];
+    const call = { dad: '아빠', mom: '엄마', kid1: '누나', kid2: '' }[who];
     const l = todosFor(who, today()), done = l.filter(x => x.done).length, h = nowMin() / 60;
-    const first = h < 11 ? `${call}, 좋은 아침! 기다리고 있었어 👀` : h < 18 ? `${call}, 나 왔어! 오늘 뭐부터 해 볼까?` : `${call}, 오늘 하루 수고했어 🌙`;
-    const prog = !l.length ? '계획을 세우면 내가 응원할게!' : done === l.length ? '다 해냈어?! 진짜 최고야 🎉' : done ? `벌써 ${done}개 했네! 남은 건 ${l.length - done}개 💪` : '딱 하나만 먼저 해 보자. 할 수 있어!';
-    return [first, prog];
+    const hi = who === 'kid2' ? '오늘도 나는 씩씩해!' : h < 11 ? `${call}, 잘 잤어? 좋은 아침!` : h < 18 ? `${call}, 나 왔어! 오늘 뭐 해?` : `${call}, 오늘도 수고했어 🌙`;
+    const me = call ? `${call} ` : '';
+    const prog = !l.length ? `${me}계획 세우면 내가 응원할게!` : done === l.length ? `우와! ${me}다 했어? 최고야 🎉` : done ? `${me}벌써 ${done}개 했어! 남은 건 ${l.length - done}개 💪` : `${me}딱 하나만 먼저 해 봐. 할 수 있어!`;
+    return [hi, prog];
   }
   function cheerBar() {
     const list = cheers();
-    // 반짝이의 말 + 가족이 보낸 응원이 번갈아 계속 흘러요
-    const items = [...buddyLines().map(text => ({ who: '⭐ 반짝이', text })), ...list.map(c => ({ who: `${M[c.from]?.emoji || '💛'} ${M[c.from]?.name || '가족'}`, text: c.text }))];
+    // 은우의 말 + 가족이 보낸 응원이 번갈아 계속 흘러요
+    const items = [...buddyLines().map(text => ({ who: `🧡 ${M.kid2.name}`, text })), ...list.map(c => ({ who: `${M[c.from]?.emoji || '💛'} ${M[c.from]?.name || '가족'}`, text: c.text }))];
     // 화면보다 길어질 때까지 반복한 뒤 두 벌을 이어 붙여 빈틈 없이 돌려요
     const len = items.reduce((n, c) => n + c.text.length + c.who.length + 4, 0), times = Math.max(1, Math.ceil(120 / len));
     const half = Array(times).fill(items).flat().map(c => `<span><b>${esc(c.who)}</b>${esc(c.text)}</span>`).join('');
     const sec = Math.round(len * times / 4);
     // 화면을 다시 그려도 글자가 처음으로 튀지 않게 시각에 맞춰 위치를 잡아요
-    return `<div class="cheer" data-act="cheer"><div class="cheer-buddy">${BUDDY}</div><div class="cheer-win"><div class="cheer-run" style="animation-duration:${sec}s;animation-delay:-${(Date.now() / 1000 % sec).toFixed(2)}s"><div>${half}</div><div aria-hidden="true">${half}</div></div></div><button class="cheer-btn" data-act="cheer">💌 응원 보내기</button></div>`;
+    return `<div class="cheer" data-act="cheer"><div class="cheer-buddy">${buddy()}</div><div class="cheer-win"><div class="cheer-run" style="animation-duration:${sec}s;animation-delay:-${(Date.now() / 1000 % sec).toFixed(2)}s"><div>${half}</div><div aria-hidden="true">${half}</div></div></div><button class="cheer-btn" data-act="cheer">💌 응원 보내기</button></div>`;
   }
   function openCheer() {
     const me = ui.viewer !== 'all' ? ui.viewer : '';
