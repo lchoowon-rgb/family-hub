@@ -1122,3 +1122,20 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .vac-diff { margin-top: 12px; padding: 12px; border-radius: 14px; background: #fff4e6; font-size: 14px; line-height: 1.8; text-align: left; }
 .vac-diff span { display: inline-block; min-width: 70px; font-weight: 800; }
 .vac-table thead th:first-child, .vac-table tbody th { width: 92px; min-width: 92px; padding-left: 6px; }
+
+/* 하루 순서표 */
+.dayplan { margin: 8px 0 12px; text-align: left; }
+.dayplan h3 { margin: 0 0 8px; font-size: 17px; }
+.dp-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 8px 12px; margin-bottom: 6px; border-radius: 14px; border-left: 8px solid var(--kc); background: color-mix(in srgb, var(--kc) 13%, #fff); }
+.dp-t { width: 86px; flex: none; font-weight: 800; font-size: 14px; } .dp-t small { display: block; font-size: 11.5px; color: var(--sub); }
+.dp-row b { flex: 1; font-size: 17px; }
+.dp-row em { font-style: normal; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 99px; background: #fff; }
+.dp-row.now { outline: 3px solid var(--kc); } .dp-row.now em { background: var(--kc); color: #fff; }
+.dp-row.past { opacity: .45; }
+.dp-note { font-size: 13.5px; font-weight: 700; padding: 4px 4px 0; } .dp-note small { display: block; color: var(--sub); font-weight: 600; padding-left: 20px; }
+.dp-row.off { opacity: .55; background: #f1f3f5; } .dp-row.off b { text-decoration: line-through; }
+.vac-diff { margin: 0 0 12px; }
+/* 하루 순서표는 형광 노랑으로 가장 눈에 띄게 */
+.dayplan { padding: 14px 12px 8px; border-radius: 20px; background: #f6ff3b; border: 3px solid #e4f000; box-shadow: 0 0 0 5px rgba(246,255,59,.35); }
+.dayplan h3 { font-size: 20px; }
+.dp-note { color: #222; } .dp-note small { color: #555; }

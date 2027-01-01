@@ -707,6 +707,30 @@
     </div>`;
   }
 
+  // 방학 때 하루 순서표: 고른 날의 일정을 위에서 아래로, 지금·다음을 크게
+  const myEvs = (who, date) => eventsOn(date).filter(e => !e.who?.length || e.who.includes(who));
+  const extraEvs = (who, date, list) => myEvs(who, date).filter(e => e.time && !list.some(b => b.start === e.time && e.title.includes((b.place || '').split(' ')[0])));
+  const ampm12 = t => `${t < '12:00' ? '오전' : '오후'} ${h12(t)}`;
+  function dayPlan(who, date) {
+    if (!inVac(who, date)) return '';
+    const list = schedFor(who, date).slice().sort((a, b) => a.start.localeCompare(b.start));
+    const isToday = date === today(), now = new Date(), n = now.getHours() * 60 + now.getMinutes();
+    const dow = parse(date).getDay();
+    const off = schedAll().filter(x => x.vac && x.who === who && !x.dates && x.dow?.includes(dow) && x.off?.includes(date));
+    const items = [...list.map(x => ({ t: x.start, b: x })), ...off.map(x => ({ t: x.start, b: x, off: true })), ...extraEvs(who, date, list).map(x => ({ t: x.time, ev: x }))].sort((a, b) => a.t.localeCompare(b.t));
+    const next = isToday ? items.find(x => !x.off && mins(x.t) > n) : null;
+    const rows = items.map(x => {
+      const { b, ev } = x, s = mins(x.t), e = ev || b.noEnd ? s + 60 : mins(b.end);
+      const st = x.off ? 'off' : !isToday ? '' : n >= s && n < e ? 'now' : n >= e ? 'past' : x === next ? 'next' : '';
+      const tag = { now: '지금', next: '다음', past: '✓', off: '쉬어요' }[st];
+      const name = ev ? `📌 ${ev.title}` : b.place || kindOf(b).label;
+      return `<button class="dp-row ${st}" style="--kc:${ev ? '#e8590c' : bColor(b)}" ${ev ? `data-editev="${ev.id}"` : `data-editsched="${b.id}"`}><span class="dp-t">${ampm12(x.t)}<small>${ev ? '약속' : b.noEnd ? '시작' : `~ ${h12(b.end)}`}</small></span><b>${esc(name)}</b>${tag ? `<em>${tag}</em>` : ''}</button>`;
+    }).join('');
+    const notes = myEvs(who, date).filter(e => !e.time).map(e => `<div class="dp-note">📌 ${esc(e.title)}${e.note ? `<small>${esc(e.note)}</small>` : ''}</div>`).join('');
+    const d = parse(date);
+    return `<div class="dayplan"><h3>🕘 ${isToday ? '오늘의 하루' : `${fmtMD(date)}(${DOW[d.getDay()]})의 하루`}</h3>
+      ${notes}${rows || '<div class="empty">정해진 수업이 없는 날이에요 🛝</div>'}</div>`;
+  }
   function viewMyHome() {
     const who = ui.viewer, t = today();
     const td = ui.todoDate || t;
@@ -722,6 +746,7 @@
         <div class="daystrip">${[-3, -2, -1, 0, 1, 2, 3].map(i => { const d = addDays(td, i); const dd = parse(d);
           return `<button class="${d === td ? 'sel' : ''} ${d === t ? 'tod' : ''}" data-tdset="${d}">${d === t ? '오늘, ' : `<small>${'일월화수목금토'[dd.getDay()]}</small>`}${dd.getDate()}${d === t ? '일' : ''}</button>`; }).join('')}</div>
         </div>
+        ${dayPlan(who, td)}
         ${booksOf(who).length ? `<div class="mymode"><button class="${ui.myMode !== 'study' ? 'on' : ''}" data-mymode="todo">✅ 할 일</button><button class="${ui.myMode === 'study' ? 'on' : ''}" data-mymode="study">📚 공부</button></div>` : ''}
         ${ui.myMode === 'study' && booksOf(who).length ? bookCard(who) : `${td === t ? planCard(who, t) : ''}
         ${td !== t || planIsDone(who, t) ? todoBlock(who, td, true) : ''}`}
@@ -785,12 +810,12 @@
       const w = parse(d).getDay(), base = vb.filter(b => baseDows(b).includes(w)), now = schedFor(v.who, d).filter(b => b.vac);
       if (v.off?.includes(d)) return [d, ['쉬는 날']];
       const nm = b => b.place || kindOf(b).label;
-      return [d, [...base.filter(b => !now.some(x => x.id === b.id)).map(b => `${nm(b)} 없음`), ...now.filter(b => !base.some(x => x.id === b.id)).map(b => `➕ ${h12(b.start)} ${nm(b)}`)]];
+      return [d, [...base.filter(b => !now.some(x => x.id === b.id)).map(b => `${nm(b)} 없음`), ...now.filter(b => !base.some(x => x.id === b.id)).map(b => `➕ ${h12(b.start)} ${nm(b)}`), ...extraEvs(v.who, d, now).map(e => `📌 ${h12(e.time)} ${e.title}`)]];
     }).filter(x => x[1].length);
     return `<div class="card vac-card"><h2>🎒 ${esc(M[v.who].name)} ${+v.from.slice(5, 7)}~${+v.to.slice(5, 7)}월 기본 시간표</h2>
+      ${diff.length ? `<div class="vac-diff"><b>📌 ${fmtMD(days[0])}~${fmtMD(days[6])}은 여기가 달라요</b>${diff.map(([d, l]) => `<div><span>${DOW[parse(d).getDay()]} ${fmtMD(d)}</span>${l.map(esc).join(' · ')}</div>`).join('')}</div>` : ''}
       <div class="vac-scroll"><table class="vac-table"><thead><tr><th>시간</th>${wd.map(w => `<th>${DOW[w]}</th>`).join('')}</tr></thead>
       <tbody>${BANDS.map(band => `<tr><th>${band[2]}</th>${wd.map(w => `<td>${cell(w, band)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-      ${diff.length ? `<div class="vac-diff"><b>📌 ${fmtMD(days[0])}~${fmtMD(days[6])}은 여기가 달라요</b>${diff.map(([d, l]) => `<div><span>${DOW[parse(d).getDay()]} ${fmtMD(d)}</span>${l.map(esc).join(' · ')}</div>`).join('')}</div>` : ''}
     </div>`;
   }
   function viewSched() {
