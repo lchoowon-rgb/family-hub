@@ -92,30 +92,61 @@
 
   // ───────── 방학 문제집 진도표 ─────────
   // book:{id} = { who, title, pace, order, chapters: [[장 이름, [칸 이름…]]] } · 한 칸을 하면 bk:{id}:{장번호}:{칸} = { date }
+  const booksOf = who => inVac(who, today()) ? S.list('book:').map(([k, v]) => ({ id: k.slice(5), ...v })).filter(b => b.who === who).sort((a, b) => (a.order || 0) - (b.order || 0)) : [];
+  const unitsOf = b => b.chapters.flatMap((c, ci) => c[1].map(u => ({ ci, u, plan: b.plan?.[`${ci}:${u}`], done: S.get(`bk:${b.id}:${ci}:${u}`) })));
+  // 공부한 날 수: 문제집 칸을 하나라도 한 날
+  const studyDays = who => new Set(booksOf(who).flatMap(b => S.list(`bk:${b.id}:`).map(([, v]) => v.date)));
+  const md = d => { const x = parse(d); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  // 긴 이름 속 날짜(1/4 …)는 칸 날짜와 겹치니 빼요
+  const unitName = u => u.replace(/^\d+\/\d+ /, '');
   function bookCard(who) {
-    const t = today();
-    if (!inVac(who, t)) return '';
-    const books = S.list('book:').map(([k, v]) => ({ id: k.slice(5), ...v })).filter(b => b.who === who).sort((a, b) => (a.order || 0) - (b.order || 0));
+    const books = booksOf(who);
     if (!books.length) return '';
-    const left = Math.round((parse(S.get('cfg:vacation').to) - parse(t)) / 864e5) + 1;
-    return `<div class="card book-card"><h2>📚 문제집 진도표 <span class="tiny">방학 ${left}일 남음</span></h2>${books.map(b => {
-      const done = (ci, u) => S.get(`bk:${b.id}:${ci}:${u}`);
-      const total = b.chapters.reduce((a, c) => a + c[1].length, 0);
-      const counts = b.chapters.map((c, ci) => c[1].filter(u => done(ci, u)).length);
-      const n = counts.reduce((a, x) => a + x, 0);
-      const todayN = S.list(`bk:${b.id}:`).filter(([, v]) => v.date === t).length;
-      const cur = Math.max(0, b.chapters.findIndex((c, ci) => counts[ci] < c[1].length));
-      const open = ui.bookCh?.[b.id] ?? cur;
-      const ch = b.chapters[open];
-      return `<div class="book"><div class="book-h"><b>${esc(b.title)}</b><span>${n}/${total}칸 · ${Math.floor(n / total * 100)}%</span></div>
-        <div class="book-bar"><i style="width:${n / total * 100}%"></i></div>
-        ${b.after && !n ? `<div class="tiny">⏭ ${esc(b.after)}</div>` : ''}
-        <div class="tiny">오늘 <b>${todayN}칸</b> 했어요${b.pace ? ` · 목표 ${esc(b.pace)}` : ''}${b.nodue || (b.after && !n) ? '' : n < total ? ` · 방학 안에 끝내려면 하루 ${Math.ceil((total - n) / left)}칸` : ' · 다 끝냈어요 🎉'}</div>
-        ${b.links?.length ? `<div class="book-links">${b.links.filter(l => /^https:\/\//.test(l[1])).map(l => `<a class="pill" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}</div>` : ''}
-        <div class="book-chs" ${b.chapters.length < 2 ? 'hidden' : ''}>${b.chapters.map((c, ci) => `<button class="${ci === open ? 'on' : ''} ${counts[ci] === c[1].length ? 'full' : ''}" data-bookch="${b.id}" data-ci="${ci}">${ci + 1}${counts[ci] === c[1].length ? ' ✓' : ''}</button>`).join('')}</div>
-        ${ch ? `<div class="book-name">${b.chapters.length > 1 ? `${open + 1}. ` : ''}${esc(ch[0])} <small>${counts[open]}/${ch[1].length}</small></div>
-        <div class="book-units ${ch[1].some(u => u.length > 12) ? 'wide' : ''}">${ch[1].map(u => { const d = done(open, u); return `<button class="${d ? 'on' : ''}" data-bkunit="${b.id}:${open}:${esc(u)}">${esc(u)}${d ? `<small>${fmtMD(d.date)}</small>` : ''}</button>`; }).join('')}</div>` : ''}</div>`;
-    }).join('')}</div>`;
+    const t = today(), sd = studyDays(who);
+    const n = sd.size, dayNo = sd.has(t) ? n : n + 1;
+    const step = (dayNo - 1) % 5 + 1;
+    const stamps = [1, 2, 3, 4, 5].map(i => { const on = i < step || (i === step && sd.has(t)); return `<i class="${on ? 'on' : ''} ${i === step ? 'now' : ''}">${i === 5 ? '🎆' : on ? '⭐' : i}</i>`; }).join('');
+    const chip = (b, x, late) => `<button class="uchip ${x.done ? 'on' : ''} ${late ? 'late' : ''}" data-bkunit="${b.id}:${x.ci}:${esc(x.u)}"><b>${x.done ? '✓ ' : ''}${esc(unitName(x.u))}</b><small>${x.done ? `${md(x.done.date)} 완료` : x.plan ? `${md(x.plan)}${late ? ' 밀림' : ''}` : '언제든'}</small></button>`;
+    const next = books.flatMap(b => unitsOf(b).filter(x => x.plan > t && !x.done).map(x => x.plan)).sort()[0];
+    const missionsOf = t => books.map(b => {
+      const us = unitsOf(b);
+      const now = us.filter(x => x.plan && (x.plan === t || (x.plan < t && !x.done) || x.done?.date === t));
+      const extra = us.filter(x => !x.plan && x.done?.date === t);
+      const list = [...now, ...extra];
+      if (!list.length) return '';
+      const left = list.filter(x => !x.done).length;
+      return `<div class="mission" style="--bc:${b.color || '#8b5cf6'}"><div class="m-h"><span class="m-ic">${b.icon || '📘'}</span><b>${esc(b.short || b.title)}</b><span class="m-n">${left ? `${left}칸 남음` : '다 했어요 🎉'}</span></div>
+        <div class="m-chips">${list.slice(0, 12).map(x => chip(b, x, x.plan && x.plan < t && !x.done)).join('')}</div></div>`;
+    }).join('');
+    const missions = missionsOf(t);
+    const openId = books.some(b => b.id === ui.bookOpen) ? ui.bookOpen : null;
+    const shelf = books.map(b => {
+      const us = unitsOf(b), d = us.filter(x => x.done).length, pct = Math.floor(d / us.length * 100);
+      return `<button class="shelf ${openId === b.id ? 'on' : ''}" data-bookopen="${b.id}" style="--bc:${b.color || '#8b5cf6'};--p:${d / us.length * 100}%"><span class="ring"><span>${b.icon || '📘'}</span></span><b>${esc(b.short || b.title)}</b><small>${pct}% · ${d}/${us.length}</small></button>`;
+    }).join('');
+    const ob = books.find(b => b.id === openId);
+    let detail = '';
+    if (ob) {
+      const us = unitsOf(ob);
+      detail = `<div class="b-detail" style="--bc:${ob.color || '#8b5cf6'}"><b>${esc(ob.title)}</b>
+        ${ob.links?.length ? `<div class="book-links">${ob.links.filter(l => /^https:\/\//.test(l[1])).map(l => `<a class="pill" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}</div>` : ''}
+        <div class="tiny">${[ob.pace, ob.after].filter(Boolean).map(esc).join(' · ')}</div>
+        ${ob.chapters.map((c, ci) => `<div class="book-name">${esc(c[0])}</div><div class="m-chips">${us.filter(x => x.ci === ci).map(x => chip(ob, x, x.plan && x.plan < t && !x.done)).join('')}</div>`).join('')}</div>`;
+    }
+    return `<div class="card book-card">
+      <div class="stamp5"><div><b>공부 ${dayNo}일차</b><small>${step === 5 ? '오늘은 폭죽 데이! 🎆' : `폭죽까지 ${5 - step}일`}</small></div><div class="st5">${stamps}</div></div>
+      <h3>🎯 오늘 할 공부</h3>
+      ${missions || `<div class="empty">오늘은 잡힌 공부가 없어요 🛝</div>${next ? `<h3>👀 다음 공부 ${md(next)} <small class="tiny">미리 해도 돼요</small></h3>${missionsOf(next)}` : ''}`}
+      <h3>📚 내 책장 <small class="tiny">눌러서 전체 보기</small></h3>
+      <div class="shelves">${shelf}</div>${detail}</div>`;
+  }
+  function checkBook(key) {
+    const k = `bk:${key}`;
+    if (S.get(k)) return S.del(k, ui.me);
+    S.put(k, { date: today() }, ui.me);
+    const who = S.get(`book:${key.split(':')[0]}`)?.who, n = studyDays(who).size;
+    if (n && n % 5 === 0) { confetti(160); setTimeout(() => confetti(120), 450); toast(`🎆 공부 ${n}일차 달성!`); }
+    else confetti(14);
   }
 
   // ───────── 할 일 ─────────
@@ -691,9 +722,9 @@
         <div class="daystrip">${[-3, -2, -1, 0, 1, 2, 3].map(i => { const d = addDays(td, i); const dd = parse(d);
           return `<button class="${d === td ? 'sel' : ''} ${d === t ? 'tod' : ''}" data-tdset="${d}">${d === t ? '오늘, ' : `<small>${'일월화수목금토'[dd.getDay()]}</small>`}${dd.getDate()}${d === t ? '일' : ''}</button>`; }).join('')}</div>
         </div>
-        ${td === t ? planCard(who, t) : ''}
-        ${td !== t || planIsDone(who, t) ? todoBlock(who, td, true) : ''}
-        ${bookCard(who)}
+        ${booksOf(who).length ? `<div class="mymode"><button class="${ui.myMode !== 'study' ? 'on' : ''}" data-mymode="todo">✅ 할 일</button><button class="${ui.myMode === 'study' ? 'on' : ''}" data-mymode="study">📚 공부</button></div>` : ''}
+        ${ui.myMode === 'study' && booksOf(who).length ? bookCard(who) : `${td === t ? planCard(who, t) : ''}
+        ${td !== t || planIsDone(who, t) ? todoBlock(who, td, true) : ''}`}
       </div>
       <div class="grid side">
         ${questPath(who)}
@@ -1442,8 +1473,9 @@
     if (d.openchest) return openChest(d.who, +d.openchest, el);
     if (d.plansug) return addPlan(d.who, d.plansug);
     if (d.writediary) return openDiary(d.writediary);
-    if (d.bookch) { (ui.bookCh = ui.bookCh || {})[d.bookch] = +d.ci; render(); return; }
-    if (d.bkunit) { const k = `bk:${d.bkunit}`; if (S.get(k)) S.del(k, ui.me); else { const [bid, ci] = d.bkunit.split(':'); (ui.bookCh = ui.bookCh || {})[bid] = +ci; S.put(k, { date: today() }, ui.me); } return; }
+    if (d.bkunit) return checkBook(d.bkunit);
+    if (d.bookopen) { ui.bookOpen = ui.bookOpen === d.bookopen ? null : d.bookopen; render(); return; }
+    if (d.mymode) { ui.myMode = d.mymode; render(); return; }
     if (d.schedwho) { ui.schedWho = d.schedwho; render(); return; }
     if (d.schedweek !== undefined) { ui.schedWeek = +d.schedweek ? (ui.schedWeek || 0) + +d.schedweek : 0; render(); return; }
     if (d.daywho) { ui.dayWho = d.daywho; render(); return; }
