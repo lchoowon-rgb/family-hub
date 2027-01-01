@@ -731,6 +731,14 @@
     return `<div class="dayplan"><h3>🕘 ${isToday ? '오늘의 하루' : `${fmtMD(date)}(${DOW[d.getDay()]})의 하루`}</h3>
       ${notes}${rows || '<div class="empty">정해진 수업이 없는 날이에요 🛝</div>'}</div>`;
   }
+  // 순서표 아래: 다음 날을 작게 미리 보기 (누르면 그날로)
+  function nextDay(who, date) {
+    const d = addDays(date, 1);
+    if (!inVac(who, d)) return '';
+    const list = schedFor(who, d);
+    const items = [...list.map(b => [b.start, b.place || kindOf(b).label]), ...extraEvs(who, d, list).map(e => [e.time, `📌 ${e.title}`])].sort((a, b) => a[0].localeCompare(b[0]));
+    return `<button class="nextday" data-tdset="${d}"><b>👀 ${d === addDays(today(), 1) ? '내일' : fmtMD(d)} (${DOW[parse(d).getDay()]}) 미리 보기</b>${items.map(([t, n]) => `<span><i>${ampm12(t)}</i>${esc(n)}</span>`).join('') || '<span>수업이 없어요 🛝</span>'}</button>`;
+  }
   function viewMyHome() {
     const who = ui.viewer, t = today();
     const td = ui.todoDate || t;
@@ -739,17 +747,19 @@
     const [line, sub] = myCoach(who);
     const banner = S.status === 'local' ? `<div class="banner">📱 <div>지금은 <b>이 기기에만</b> 저장돼요. 가족과 함께 쓰려면 ⚙️ 설정에서 연결해 주세요.</div></div>` : '';
     const evs = eventsOn(t).filter(e => !e.who?.length || e.who.includes(who) || e.who.length === MEMBERS.length);
-    return `<div class="grid my">
+    const dp = dayPlan(who, td); // 방학이면 왼쪽 하루 순서표, 오른쪽 할 일
+    return `<div class="grid my ${dp ? 'vac' : ''}">
       <div class="card my-main c-${who}">
         <div class="my-bar">
         <h2 class="my-h">${av(who)} ${esc(M[who].name)}의 ${td === t ? '오늘' : fmtMD(td)} 할 일</h2>
         <div class="daystrip">${[-3, -2, -1, 0, 1, 2, 3].map(i => { const d = addDays(td, i); const dd = parse(d);
           return `<button class="${d === td ? 'sel' : ''} ${d === t ? 'tod' : ''}" data-tdset="${d}">${d === t ? '오늘, ' : `<small>${'일월화수목금토'[dd.getDay()]}</small>`}${dd.getDate()}${d === t ? '일' : ''}</button>`; }).join('')}</div>
         </div>
-        ${dayPlan(who, td)}
+        ${dp ? `<div class="vac-split"><div class="vac-left">${dp}${nextDay(who, td)}</div><div class="vac-right">` : ''}
         ${booksOf(who).length ? `<div class="mymode"><button class="${ui.myMode !== 'study' ? 'on' : ''}" data-mymode="todo">✅ 할 일</button><button class="${ui.myMode === 'study' ? 'on' : ''}" data-mymode="study">📚 공부</button></div>` : ''}
         ${ui.myMode === 'study' && booksOf(who).length ? bookCard(who) : `${td === t ? planCard(who, t) : ''}
         ${td !== t || planIsDone(who, t) ? todoBlock(who, td, true) : ''}`}
+        ${dp ? '</div></div>' : ''}
       </div>
       <div class="grid side">
         ${questPath(who)}

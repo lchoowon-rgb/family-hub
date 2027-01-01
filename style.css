@@ -1139,3 +1139,16 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .dayplan { padding: 14px 12px 8px; border-radius: 20px; background: #f6ff3b; border: 3px solid #e4f000; box-shadow: 0 0 0 5px rgba(246,255,59,.35); }
 .dayplan h3 { font-size: 20px; }
 .dp-note { color: #222; } .dp-note small { color: #555; }
+/* 방학: 하루 순서표(왼쪽) + 할 일(오른쪽) */
+@media (min-width: 760px) {
+  .grid.my.vac { grid-template-columns: minmax(0, 1fr); }
+  .grid.my.vac > .grid.side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .vac-split { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .vac-right .mymode { margin-top: 8px; }
+}
+@media (min-width: 760px) and (max-width: 1199px) { .vac-right .plan2 { grid-template-columns: minmax(0, 1fr); } }
+/* 다음 날 미리 보기 */
+.nextday { display: block; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; background: var(--soft); }
+.nextday b { display: block; margin-bottom: 6px; font-size: 14px; }
+.nextday span { display: flex; gap: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.9; }
+.nextday i { font-style: normal; width: 76px; flex: none; color: var(--sub); }
