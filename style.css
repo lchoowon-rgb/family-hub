@@ -1152,24 +1152,4 @@ body { background: var(--bg); letter-spacing: -.2px; }
 .nextday b { display: block; margin-bottom: 6px; font-size: 14px; }
 .nextday span { display: flex; gap: 10px; font-size: 13.5px; font-weight: 700; line-height: 1.9; }
 .nextday i { font-style: normal; width: 76px; flex: none; color: var(--sub); }
-/* 응원 전광판 (LED) */
-.cheer { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 7px; border-radius: 14px; background: #0b0d10; border: 3px solid #3a3f4a; box-shadow: inset 0 0 12px #000, 0 3px 10px rgba(0,0,0,.18); cursor: pointer; overflow: hidden; }
-.cheer-win { position: relative; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; border-radius: 6px; background: #120f08; }
-/* 점 격자를 덮어 LED 알갱이처럼 보이게 */
-.cheer-win::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 1.1px, rgba(11,9,4,.82) 1.7px); background-size: 3px 3px; }
-.cheer-run { display: flex; width: max-content; animation: cheer linear infinite; font-size: 22px; font-weight: 800; line-height: 42px; letter-spacing: 1px; color: #ffd000; text-shadow: 0 0 6px rgba(255,190,0,.9); }
-.cheer-run span { margin-right: 56px; } .cheer-run b { color: #6dff6a; text-shadow: 0 0 6px rgba(80,255,80,.8); margin-right: 10px; }
-@keyframes cheer { to { transform: translateX(-50%); } }
-.cheer-btn { flex: none; background: #f6ff3b; color: #1f2233; font-weight: 800; border-radius: 12px; padding: 8px 12px; }
-.cheer-item { display: flex; justify-content: space-between; gap: 8px; padding: 8px 2px; border-top: 1px solid var(--line); font-size: 14px; }
-.cheer-item small { color: var(--sub); margin-left: 6px; }
-@media (prefers-reduced-motion: reduce) { .cheer-run { animation: none; padding-left: 12px; } .cheer-run div + div { display: none; } }
-.cheer-buddy { flex: none; width: 52px; height: 52px; margin: -2px 0; animation: buddy 1.6s ease-in-out infinite; }
-.cheer-buddy svg { width: 100%; height: 100%; display: block; }
-@keyframes buddy { 0%, 100% { transform: translateY(2px) rotate(-7deg); } 50% { transform: translateY(-3px) rotate(7deg); } }
-@media (prefers-reduced-motion: reduce) { .cheer-buddy { animation: none; } }
-.cheer-buddy { width: 60px; height: 50px; margin: -3px 0; animation: none; filter: drop-shadow(0 0 3px rgba(255,200,120,.55)); }
-.led-cheek { animation: cheek 1.4s ease-in-out infinite; }
-@keyframes cheek { 50% { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { .led-cheek { animation: none; } }
 .shelf small.wait { color: #e8590c; font-weight: 800; }
