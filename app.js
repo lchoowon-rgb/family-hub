@@ -85,10 +85,43 @@
   const S = Store;
   const isNew = w => !(w.replies || []).length && !(w.hearts || []).length && Date.now() - w.at < 3 * 864e5;
 
+  // ───────── 방학 ─────────
+  // cfg:vacation = { who, from, to, off: [모든 수업이 없는 날] } · 방학 동안에는 vac 표시가 있는 시간표·매일 할 일만 보여요 (학기 것은 지우지 않고 숨김)
+  const inVac = (who, date) => { const v = S.get('cfg:vacation'); return !!v && v.who === who && date >= v.from && date <= v.to; };
+  const termOk = (t, date) => !t.repeat || t.repeat === 'none' || (t.group === '생활습관' || t.fixed && !t.vac) || !!t.vac === inVac(t.who, date);
+
+  // ───────── 방학 문제집 진도표 ─────────
+  // book:{id} = { who, title, pace, order, chapters: [[장 이름, [칸 이름…]]] } · 한 칸을 하면 bk:{id}:{장번호}:{칸} = { date }
+  function bookCard(who) {
+    const t = today();
+    if (!inVac(who, t)) return '';
+    const books = S.list('book:').map(([k, v]) => ({ id: k.slice(5), ...v })).filter(b => b.who === who).sort((a, b) => (a.order || 0) - (b.order || 0));
+    if (!books.length) return '';
+    const left = Math.round((parse(S.get('cfg:vacation').to) - parse(t)) / 864e5) + 1;
+    return `<div class="card book-card"><h2>📚 문제집 진도표 <span class="tiny">방학 ${left}일 남음</span></h2>${books.map(b => {
+      const done = (ci, u) => S.get(`bk:${b.id}:${ci}:${u}`);
+      const total = b.chapters.reduce((a, c) => a + c[1].length, 0);
+      const counts = b.chapters.map((c, ci) => c[1].filter(u => done(ci, u)).length);
+      const n = counts.reduce((a, x) => a + x, 0);
+      const todayN = S.list(`bk:${b.id}:`).filter(([, v]) => v.date === t).length;
+      const cur = Math.max(0, b.chapters.findIndex((c, ci) => counts[ci] < c[1].length));
+      const open = ui.bookCh?.[b.id] ?? cur;
+      const ch = b.chapters[open];
+      return `<div class="book"><div class="book-h"><b>${esc(b.title)}</b><span>${n}/${total}칸 · ${Math.floor(n / total * 100)}%</span></div>
+        <div class="book-bar"><i style="width:${n / total * 100}%"></i></div>
+        <div class="tiny">오늘 <b>${todayN}칸</b> 했어요${b.pace ? ` · 목표 ${esc(b.pace)}` : ''}${n < total ? ` · 방학 안에 끝내려면 하루 ${Math.ceil((total - n) / left)}칸` : ' · 다 끝냈어요 🎉'}</div>
+        ${b.links?.length ? `<div class="book-links">${b.links.filter(l => /^https:\/\//.test(l[1])).map(l => `<a class="pill" href="${esc(l[1])}" target="_blank" rel="noopener">${esc(l[0])}</a>`).join('')}</div>` : ''}
+        <div class="book-chs">${b.chapters.map((c, ci) => `<button class="${ci === open ? 'on' : ''} ${counts[ci] === c[1].length ? 'full' : ''}" data-bookch="${b.id}" data-ci="${ci}">${ci + 1}${counts[ci] === c[1].length ? ' ✓' : ''}</button>`).join('')}</div>
+        ${ch ? `<div class="book-name">${open + 1}. ${esc(ch[0])} <small>${counts[open]}/${ch[1].length}</small></div>
+        <div class="book-units">${ch[1].map(u => { const d = done(open, u); return `<button class="${d ? 'on' : ''}" data-bkunit="${b.id}:${open}:${esc(u)}">${esc(u)}${d ? `<small>${fmtMD(d.date)}</small>` : ''}</button>`; }).join('')}</div>` : ''}</div>`;
+    }).join('')}</div>`;
+  }
+
   // ───────── 할 일 ─────────
   function occurs(t, date) {
     if (!t || date < t.date) return false;
     if (t.until && date > t.until) return false;
+    if (!termOk(t, date)) return false;
     const dow = parse(date).getDay();
     switch (t.repeat) {
       case 'daily': return true;
@@ -116,7 +149,7 @@
         const tm = pl?.times?.[id];
         out.push({ id, t: tm !== undefined ? { ...t, time: tm } : t, date, done: isDone(id, date) });
       }
-      else if (date === today() && t.repeat && t.repeat !== 'none' && S.get(`plan:${who}:${date}`)?.pick?.includes(id) && date >= t.date && !(t.until && date > t.until)) {
+      else if (date === today() && t.repeat && t.repeat !== 'none' && termOk(t, date) && S.get(`plan:${who}:${date}`)?.pick?.includes(id) && date >= t.date && !(t.until && date > t.until)) {
         const tm = S.get(`plan:${who}:${date}`)?.times?.[id];
         out.push({ id, t: tm !== undefined ? { ...t, time: tm } : t, date, done: isDone(id, date) });
       }
@@ -131,8 +164,18 @@
 
   // ───────── 주간 시간표 (학교·학원·출퇴근) ─────────
   const MCOLOR = { dad: '#3b7cf6', mom: '#ec4899', kid1: '#8b5cf6', kid2: '#ff9600' };
-  const schedAll = () => S.list('sched:').map(([k, v]) => ({ id: k.slice(6), ...v }));
-  const schedFor = (who, date) => { const dow = parse(date).getDay(); return schedAll().filter(b => b.who === who && (b.dow || []).includes(dow)).sort((a, b) => a.start.localeCompare(b.start)); };
+  // 끝나는 시간을 모르는 수업은 화면엔 시작만 보여 주고, '지금' 계산에만 1시간으로 봐요
+  const schedAll = () => S.list('sched:').map(([k, v]) => ({ id: k.slice(6), ...v, ...(v.end ? {} : { end: addMin(v.start, 60), noEnd: true }) }));
+  const onDate = (b, date) => {
+    const vac = inVac(b.who, date);
+    if (!!b.vac !== vac) return false;
+    if (vac && (S.get('cfg:vacation').off || []).includes(date)) return false;
+    if ((b.off || []).includes(date)) return false;
+    return b.dates ? b.dates.includes(date) : (b.dow || []).includes(parse(date).getDay());
+  };
+  const schedFor = (who, date) => schedAll().filter(b => b.who === who && onDate(b, date)).sort((a, b) => a.start.localeCompare(b.start));
+  const span = b => b.noEnd ? b.start : `${b.start}–${b.end}`;
+  const bColor = b => b.color || kindOf(b).color;
   // 주소 끝에 ?t=17:00&d=2026-12-14 를 붙이면 그 시각·날짜로 미리 볼 수 있어요 (확인용)
   const QS = new URLSearchParams(location.search);
   const nowMin = () => { if (QS.get('t')) return TRACK.toMin(QS.get('t')); const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
@@ -497,9 +540,9 @@
       const s0 = TRACK.toMin(b.start), e0 = TRACK.toMin(b.end);
       const st = e0 <= n ? 'past' : s0 <= n ? 'now' : i === nextIdx ? 'next' : '';
       const k = kindOf(b);
-      const extra = st === 'now' ? `<div class="kbar"><i style="width:${(n - s0) / (e0 - s0) * 100}%"></i></div><small>${hm(e0 - n)} 남음</small>`
+      const extra = b.noEnd ? '' : st === 'now' ? `<div class="kbar"><i style="width:${(n - s0) / (e0 - s0) * 100}%"></i></div><small>${hm(e0 - n)} 남음</small>`
         : st === 'next' ? `<small>${hm(s0 - n)} 뒤 시작</small>` : '';
-      return `<div class="kstep ${st}" style="--kc:${k.color}"><span class="kt">${esc(b.start)}–${esc(b.end)}</span><b>${k.emoji} ${esc(b.place || k.label)}</b>${st === 'now' ? '<span class="tag green">지금</span>' : st === 'next' ? '<span class="tag blue">다음</span>' : ''}${extra}</div>`;
+      return `<div class="kstep ${st}" style="--kc:${bColor(b)}"><span class="kt">${esc(span(b))}</span><b>${k.emoji} ${esc(b.place || k.label)}</b>${st === 'now' ? '<span class="tag green">지금</span>' : st === 'next' ? '<span class="tag blue">다음</span>' : ''}${extra}</div>`;
     }).join('');
     return `<div class="card town-card">
       <div class="town-head"><b>🏘️ 지금 우리 가족은?</b><span class="tiny">${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}</span><button class="more" data-calmode="sched">시간표 ✎</button></div>
@@ -585,7 +628,7 @@
     const pick = plan?.pick || [], times = plan?.times || {};
     // 오른쪽(폰은 아래): 매일 할 일 (반복되는 할 일)
     const routines = [];
-    for (const [k, t] of S.list('todo:')) if (t.who === who && t.repeat && t.repeat !== 'none' && !isFixed(t) && date >= t.date && !(t.until && date > t.until)) routines.push({ id: k.slice(5), t });
+    for (const [k, t] of S.list('todo:')) if (t.who === who && t.repeat && t.repeat !== 'none' && !isFixed(t) && termOk(t, date) && date >= t.date && !(t.until && date > t.until)) routines.push({ id: k.slice(5), t });
     const dow = parse(date).getDay(), weekend = dow === 0 || dow === 6;
     // 오늘 해당하는 묶음이 위로
     routines.sort((a, b) => (a.t.order ?? a.t.created ?? 0) - (b.t.order ?? b.t.created ?? 0)); // 평일 → 주말 순서
@@ -649,6 +692,7 @@
         </div>
         ${td === t ? planCard(who, t) : ''}
         ${td !== t || planIsDone(who, t) ? todoBlock(who, td, true) : ''}
+        ${bookCard(who)}
       </div>
       <div class="grid side">
         ${questPath(who)}
@@ -685,20 +729,34 @@
     </div>${ui.calMode === 'menu' ? viewMenu() : ui.calMode === 'sched' ? viewSched() : viewCal()}`;
   }
 
+  // 방학 시간표: 요일 × 시작 시간 표. 수업 없는 칸은 비워 둬요
+  function vacTable(days) {
+    const v = S.get('cfg:vacation');
+    if (!v || !days.some(d => inVac(v.who, d))) return '';
+    const lists = days.map(d => schedFor(v.who, d));
+    const times = [...new Set(lists.flat().map(b => b.start))].sort();
+    return `<div class="card vac-card"><h2>🎒 ${esc(M[v.who].name)} 방학 시간표</h2>
+      <div class="vac-scroll"><table class="vac-table"><thead><tr><th></th>${days.map(d => `<th class="${d === today() ? 'today' : ''}">${DOW[parse(d).getDay()]}<small>${fmtMD(d)}</small></th>`).join('')}</tr></thead>
+      <tbody>${times.map(tm => `<tr><th>${tm}</th>${lists.map(l => `<td>${l.filter(b => b.start === tm).map(b => `<button class="vcell" style="--kc:${bColor(b)}" data-editsched="${b.id}"><b>${esc(b.place || kindOf(b).label)}</b><small>${esc(span(b))}</small></button>`).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    </div>`;
+  }
   function viewSched() {
     const f = ui.schedWho || 'all';
-    const order = [1, 2, 3, 4, 5, 6, 0];
-    const tdow = parse(today()).getDay();
+    const mon = addDays(mondayOf(today()), (ui.schedWeek || 0) * 7);
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(mon, i));
     const all = schedAll().filter(b => f === 'all' || b.who === f);
-    return `<div class="card">
+    const vac = S.get('cfg:vacation');
+    return `${vac && (f === 'all' || f === vac.who) ? vacTable(days) : ''}<div class="card">
       <h2>🏃 주간 시간표 <span class="tiny" style="font-weight:600">학교·학원·출퇴근처럼 매주 되풀이되는 일정</span></h2>
+      <div class="datebar"><button class="nav sm" data-schedweek="-1">‹</button><b>${fmtMD(days[0])} ~ ${fmtMD(days[6])}</b><button class="nav sm" data-schedweek="1">›</button>${ui.schedWeek ? '<button class="pill" data-schedweek="0">이번 주</button>' : ''}</div>
       <div class="pills" style="margin-bottom:12px"><button class="pill ${f === 'all' ? 'on' : ''}" data-schedwho="all">전체</button>
         ${MEMBERS.map(m => `<button class="pill ${f === m.id ? 'on' : ''}" data-schedwho="${m.id}">${m.emoji} ${esc(m.name)}</button>`).join('')}</div>
-      <div class="week-grid">${order.map(dw => {
-        const l = all.filter(b => (b.dow || []).includes(dw)).sort((a, b) => a.start.localeCompare(b.start) || a.who.localeCompare(b.who));
-        return `<div class="wcol ${dw === tdow ? 'today' : ''}"><div class="wh ${dw === 0 ? 'sun' : dw === 6 ? 'sat' : ''}">${DOW[dw]}</div>
-          ${l.map(b => `<button class="sblock" style="--kc:${kindOf(b).color}" data-editsched="${b.id}">
-            <span class="st">${esc(b.start)}–${esc(b.end)}</span><span class="sp">${f === 'all' ? M[b.who]?.emoji + ' ' : ''}${kindOf(b).emoji} ${esc(b.place || kindOf(b).label)}</span></button>`).join('')}
+      <div class="week-grid">${days.map(d => {
+        const dw = parse(d).getDay();
+        const l = all.filter(b => onDate(b, d)).sort((a, b) => a.start.localeCompare(b.start) || a.who.localeCompare(b.who));
+        return `<div class="wcol ${d === today() ? 'today' : ''}"><div class="wh ${dw === 0 ? 'sun' : dw === 6 ? 'sat' : ''}">${DOW[dw]} <small>${fmtMD(d)}</small></div>
+          ${l.map(b => `<button class="sblock" style="--kc:${bColor(b)}" data-editsched="${b.id}">
+            <span class="st">${esc(span(b))}</span><span class="sp">${f === 'all' ? M[b.who]?.emoji + ' ' : ''}${kindOf(b).emoji} ${esc(b.place || kindOf(b).label)}</span></button>`).join('')}
           <button class="sadd" data-addsched="${dw}">＋</button></div>`;
       }).join('')}</div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">${MEMBERS.filter(m => m.id === 'dad' || m.id === 'mom').map(m => `<button class="btn small" data-commute="${m.id}">🚗 ${esc(m.name)} 출퇴근 넣기</button>`).join('')}</div>
@@ -1008,7 +1066,7 @@
       <div class="field"><label>어떤 일정?</label><div class="who-pick" data-whopick="kind" data-multi="0">
         ${Object.entries(TRACK.KINDS).map(([k, v]) => `<button type="button" class="${k === kind ? 'on' : ''}" data-v="${k}" style="--mc:${v.color};padding:6px 12px">${v.emoji} ${v.label}</button>`).join('')}</div></div>
       <div class="field"><label>장소 이름 (선택)</label><input type="text" id="f_place" value="${esc(b?.place || '')}" placeholder="예) 영어학원, 회사, 수영장" maxlength="20"></div>
-      <div class="field"><label>시간</label><div class="row"><input type="time" id="f_start" value="${esc(b?.start || '09:00')}"><input type="time" id="f_end" value="${esc(b?.end || '10:00')}"></div></div>
+      <div class="field"><label>시간</label><div class="row"><input type="time" id="f_start" value="${esc(b?.start || '09:00')}"><input type="time" id="f_end" value="${esc(b ? b.end : '10:00')}"></div></div>
       <div class="field"><label>요일 <button type="button" class="pill" data-weekdays="1" style="margin-left:6px;padding:2px 9px;font-size:12px">평일 모두</button></label>
         <div class="who-pick" data-whopick="dow" data-multi="1">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="${days.includes(d) ? 'on' : ''}" data-v="${d}" style="--mc:var(--blue);padding:6px 13px">${DOW[d]}</button>`).join('')}</div></div>
       <div class="row"><button class="btn block" data-act="saveSched" data-id="${id || ''}">${b ? '고치기' : '추가하기'}</button>
@@ -1365,7 +1423,10 @@
     if (d.openchest) return openChest(d.who, +d.openchest, el);
     if (d.plansug) return addPlan(d.who, d.plansug);
     if (d.writediary) return openDiary(d.writediary);
+    if (d.bookch) { (ui.bookCh = ui.bookCh || {})[d.bookch] = +d.ci; render(); return; }
+    if (d.bkunit) { const k = `bk:${d.bkunit}`; if (S.get(k)) S.del(k, ui.me); else { const [bid, ci] = d.bkunit.split(':'); (ui.bookCh = ui.bookCh || {})[bid] = +ci; S.put(k, { date: today() }, ui.me); } return; }
     if (d.schedwho) { ui.schedWho = d.schedwho; render(); return; }
+    if (d.schedweek !== undefined) { ui.schedWeek = +d.schedweek ? (ui.schedWeek || 0) + +d.schedweek : 0; render(); return; }
     if (d.daywho) { ui.dayWho = d.daywho; render(); return; }
     if (d.commute) return openCommute(d.commute);
     if (d.delphoto) { if (confirm(`${M[d.delphoto]?.name || ''} 사진을 뺄까요?`)) { S.del(`photo:${d.delphoto}`, ui.me); const l = document.querySelector(`[data-fam-photo="${d.delphoto}"]`)?.closest('.ph-pick'); if (l) l.firstElementChild.outerHTML = av(d.delphoto, 'l'); el.remove(); } return; }
@@ -1484,8 +1545,9 @@
       case 'saveSched': {
         const root = $('#sheetWrap'); const who = picked(root, 'who')[0]; if (!who) return toast('누구 시간표인지 골라 주세요');
         const dow = picked(root, 'dow').map(Number); if (!dow.length) return toast('요일을 골라 주세요');
-        const start = $('#f_start').value, end = $('#f_end').value; if (!start || !end || end <= start) return toast('끝나는 시간이 시작보다 늦어야 해요');
-        S.put(`sched:${d.id || uid()}`, { who, dow, start, end, kind: picked(root, 'kind')[0] || 'etc', place: $('#f_place').value.trim() }, ui.me);
+        const start = $('#f_start').value, end = $('#f_end').value; if (!start || (end && end <= start)) return toast('끝나는 시간이 시작보다 늦어야 해요');
+        const prev = d.id ? S.get(`sched:${d.id}`) : null;
+        S.put(`sched:${d.id || uid()}`, { ...(prev || (inVac(who, today()) ? { vac: true } : {})), who, dow, start, end, kind: picked(root, 'kind')[0] || 'etc', place: $('#f_place').value.trim() }, ui.me);
         closeSheet(); toast('시간표 저장!'); return;
       }
       case 'saveCommute': {

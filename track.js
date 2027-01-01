@@ -150,7 +150,7 @@ window.TRACK = (() => {
         ${building(sp.kind, sp.look, night)}<div class="plank"><span>${sp.label}</span></div></div>`).join('');
 
     // 사람: 건물 앞에 나란히, 이동 중이면 길 위에
-    const talk = r => r.cur ? (r.cur.kind === 'move' ? `${r.next ? (r.next.place || KINDS[r.next.kind]?.label) + '로' : '집으로'} 가는 중` : `${r.cur.place || KINDS[r.cur.kind]?.label} ~${r.cur.end}`)
+    const talk = r => r.cur ? (r.cur.kind === 'move' ? `${r.next ? (r.next.place || KINDS[r.next.kind]?.label) + '로' : '집으로'} 가는 중` : `${r.cur.place || KINDS[r.cur.kind]?.label}${r.cur.noEnd ? '' : ` ~${r.cur.end}`}`)
       : r.next ? `${r.next.start}에 ${r.next.place || KINDS[r.next.kind]?.label}` : '쉬는 중';
     const groups = {}, counts = {};
     rows.forEach(r => { if (r.cur?.kind !== 'move') { const k = spotOf(r.cur).key; counts[k] = (counts[k] || 0) + 1; } });
